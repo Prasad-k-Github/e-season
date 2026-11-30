@@ -143,10 +143,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     // Train times are public information: no verification needed.
     if (_idx == 2) return TimetableScreen(embedded: true, api: widget.timetableApi);
     if (!profile.isVerified) return _lockedMessage(profile);
-    if (_idx == 0) return _HomeTab(
+    if (_idx == 0) {
+      return _HomeTab(
           profile: profile,
           newsApi: widget.timetableApi,
           onOpenMyPass: () => setState(() => _idx = 1));
+    }
     if (_idx == 1) {
       return MyPassTab(
         key: ValueKey('my-pass-$_passRefresh'),

@@ -172,6 +172,15 @@ class SeasonCountdownMini extends StatefulWidget {
   final DateTime Function() clock;
   const SeasonCountdownMini({super.key, required this.ticket, this.onTap, this.clock = DateTime.now});
 
+  /// "12 d 05 h 30 m" while a day or more is left, otherwise "05 h 30 m 12 s".
+  static String format(Duration left) {
+    final p = countdownParts(left);
+    String two(int v) => v.toString().padLeft(2, '0');
+    return p.days > 0
+        ? '${p.days} d ${two(p.hours)} h ${two(p.minutes)} m'
+        : '${two(p.hours)} h ${two(p.minutes)} m ${two(p.seconds)} s';
+  }
+
   @override
   State<SeasonCountdownMini> createState() => _SeasonCountdownMiniState();
 }
@@ -191,15 +200,6 @@ class _SeasonCountdownMiniState extends State<SeasonCountdownMini> {
   void dispose() {
     _timer?.cancel();
     super.dispose();
-  }
-
-  /// "12 d 05 h 30 m" while a day or more is left, otherwise "05 h 30 m 12 s".
-  static String format(Duration left) {
-    final p = countdownParts(left);
-    String two(int v) => v.toString().padLeft(2, '0');
-    return p.days > 0
-        ? '${p.days} d ${two(p.hours)} h ${two(p.minutes)} m'
-        : '${two(p.hours)} h ${two(p.minutes)} m ${two(p.seconds)} s';
   }
 
   @override
@@ -238,7 +238,7 @@ class _SeasonCountdownMiniState extends State<SeasonCountdownMini> {
                           fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
                 ]),
               ),
-              Text(format(left),
+              Text(SeasonCountdownMini.format(left),
                   style: GoogleFonts.inter(
                       fontSize: 15,
                       fontWeight: FontWeight.w800,

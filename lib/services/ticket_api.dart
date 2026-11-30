@@ -68,6 +68,15 @@ class Announcement {
   const Announcement(this.id, this.title, this.body, {this.pinned = false});
 }
 
+class DetailsChangeRequest {
+  /// Signed by the server; sent back together with the e-mailed code.
+  final String token;
+
+  /// The passenger's e-mail address with the middle hidden, for "code sent to …".
+  final String sentTo;
+  const DetailsChangeRequest(this.token, this.sentTo);
+}
+
 class TimetableResult {
   final String date;
   final List<TrainTime> items;
@@ -605,8 +614,21 @@ class TicketApi {
     await _call('POST', '/me/email/confirm', body: {'email': email.trim(), 'code': code.trim()});
   }
 
-  Future<void> updateAddress(String address) async {
-    await _call('PATCH', '/me', body: {'address': address.trim()});
+  /// Asks to change the name, mobile number or address. A code is e-mailed to the passenger's own
+  /// address; nothing changes until [confirmDetailsChange] gets that code.
+  Future<DetailsChangeRequest> requestDetailsChange(
+      {String? fullName, String? phone, String? address}) async {
+    final json = await _call('POST', '/me/details/request', body: {
+      if (fullName != null) 'fullName': fullName.trim(),
+      if (phone != null) 'phone': phone.trim(),
+      if (address != null) 'address': address.trim(),
+    });
+    final m = json is Map<String, dynamic> ? json : const <String, dynamic>{};
+    return DetailsChangeRequest('${m['changeToken']}', '${m['sentTo'] ?? 'your e-mail'}');
+  }
+
+  Future<void> confirmDetailsChange(String token, String code) async {
+    await _call('POST', '/me/details/confirm', body: {'changeToken': token, 'code': code.trim()});
   }
 
   Future<List<AppNotification>> notifications() async {

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:e_season/utils/app_theme.dart';
-import 'package:e_season/widgets/change_email_dialog.dart';
 import 'package:e_season/widgets/home_feed.dart';
 import 'package:e_season/widgets/registration_widgets.dart' show pickImageWithSheet;
 import 'package:e_season/widgets/news_section.dart';
@@ -9,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'package:e_season/models/passenger_profile.dart';
 import 'package:e_season/screens/change_password_screen.dart';
+import 'package:e_season/screens/personal_details_screen.dart';
 import 'package:e_season/screens/help_screen.dart';
 import 'package:e_season/screens/my_pass_tab.dart';
 import 'package:e_season/screens/timetable_screen.dart';
@@ -484,63 +484,34 @@ class _ProfileTab extends StatelessWidget {
     }
   }
 
-  Future<void> _changeEmail(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final changed = await showDialog<bool>(
-        context: context, builder: (_) => ChangeEmailDialog(api: photoApi));
-    if (changed == true) {
-      messenger.showSnackBar(const SnackBar(content: Text('E-mail address changed.')));
-      onReload();
-    }
-  }
-
-  Future<void> _editAddress(BuildContext context) async {
-    final controller = TextEditingController(text: profile.address ?? '');
-    final messenger = ScaffoldMessenger.of(context);
-    final saved = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Change address'),
-        content: TextField(
-          controller: controller,
-          maxLines: 3,
-          maxLength: 500,
-          decoration: const InputDecoration(hintText: 'Street, town'),
+  Widget _tile(BuildContext context,
+          {required IconData icon,
+          required String title,
+          required String subtitle,
+          required VoidCallback onTap}) =>
+      ListTile(
+        leading: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+              color: AppColors.deepViolet.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(12)),
+          child: Icon(icon, color: AppColors.deepViolet, size: 21),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          ElevatedButton(
-              onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-              child: const Text('Save')),
-        ],
-      ),
-    );
-    if (saved == null || saved.length < 3) return;
-    try {
-      await TicketApi.fromEnv().updateAddress(saved);
-      messenger.showSnackBar(const SnackBar(content: Text('Address saved.')));
-      onReload();
-    } on TicketApiException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
-    }
-  }
+        title: Text(title,
+            style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600, color: _kNavy)),
+        subtitle: Text(subtitle, style: GoogleFonts.inter(fontSize: 12, color: _kMuted)),
+        trailing: const Icon(Icons.chevron_right_rounded, color: _kMuted),
+        onTap: onTap,
+      );
 
   @override
   Widget build(BuildContext context) {
-    Widget row(IconData icon, String label, String? value) => value == null
-        ? const SizedBox.shrink()
-        : ListTile(
-            leading: Icon(icon, color: _kNavy),
-            title: Text(label,
-                style: GoogleFonts.inter(fontSize: 11, color: _kMuted)),
-            subtitle: Text(value,
-                style: GoogleFonts.inter(
-                    fontSize: 14, fontWeight: FontWeight.w600, color: _kNavy)),
-          );
+    final divider = Divider(height: 1, indent: 70, color: AppColors.border.withValues(alpha: 0.6));
     return ListView(padding: const EdgeInsets.all(20), children: [
       Center(
         child: Padding(
-          padding: const EdgeInsets.only(bottom: 16),
+          padding: const EdgeInsets.only(bottom: 8),
           child: ProfileAvatar(
               initial: profile.initial,
               hasPhoto: profile.hasPhoto,
@@ -551,7 +522,7 @@ class _ProfileTab extends StatelessWidget {
       if (profile.isVerified)
         Center(
           child: Padding(
-            padding: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.only(bottom: 4),
             child: profile.pendingPhoto
                 ? Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -567,78 +538,75 @@ class _ProfileTab extends StatelessWidget {
                     label: const Text('Change photo')),
           ),
         ),
+      Center(
+        child: Text(profile.fullName,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w800, color: _kNavy)),
+      ),
+      if (profile.referenceNumber != null)
+        Center(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+                '${profile.referenceNumber} · ${profile.isVerified ? 'Verified' : profile.isRejected ? 'Rejected' : 'Waiting for verification'}',
+                style: GoogleFonts.inter(fontSize: 12, color: _kMuted)),
+          ),
+        ),
+      const SizedBox(height: 20),
       Container(
         decoration: BoxDecoration(
-            color: _kCard, borderRadius: BorderRadius.circular(16)),
+            color: _kCard, borderRadius: BorderRadius.circular(18), boxShadow: softShadow),
+        clipBehavior: Clip.antiAlias,
         child: Column(children: [
-          row(Icons.person_outline, 'Name', profile.fullName),
-          row(Icons.phone_outlined, 'Mobile', profile.phone),
-          row(Icons.mail_outline, 'Email', profile.email),
-          row(Icons.tag, 'Reference', profile.referenceNumber),
-          row(Icons.home_outlined, 'Address', profile.address ?? 'Not added'),
-          if (profile.isGovernment) ...[
-            row(Icons.account_balance_outlined, 'Institution', profile.institution),
-            row(Icons.badge_outlined, 'Designation', profile.designation),
-            row(Icons.numbers_rounded, 'Employee no.', profile.employeeNo),
+          _tile(context,
+              icon: Icons.person_outline_rounded,
+              title: 'Personal details',
+              subtitle: 'Name, mobile, e-mail, address',
+              onTap: () async {
+                final changed = await Navigator.push<bool>(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => PersonalDetailsScreen(profile: profile, api: photoApi)));
+                if (changed == true) onReload();
+              }),
+          if (profile.isGovernment && profile.isVerified) ...[
+            divider,
+            _tile(context,
+                icon: Icons.work_outline_rounded,
+                title: 'Employment details',
+                subtitle: profile.institution ?? 'Institution, designation, employee no.',
+                onTap: () async {
+                  await Navigator.pushNamed(context, '/employment');
+                  onReload();
+                }),
           ],
-          row(
-              Icons.verified_outlined,
-              'Status',
-              profile.isVerified
-                  ? 'Verified'
-                  : profile.isRejected
-                      ? 'Rejected'
-                      : 'Waiting for verification'),
+          divider,
+          _tile(context,
+              icon: Icons.lock_reset_rounded,
+              title: 'Change password',
+              subtitle: 'Use a strong password',
+              onTap: () async {
+                final r = await Navigator.push<Object>(context,
+                    MaterialPageRoute(builder: (_) => const ChangePasswordScreen()));
+                if (r == 'expired') {
+                  await onLogout(message: AppStrings.sessionExpired);
+                } else if (r == true && context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                    content: Text('Your password was changed.'),
+                    behavior: SnackBarBehavior.floating,
+                  ));
+                }
+              }),
+          divider,
+          _tile(context,
+              icon: Icons.help_outline_rounded,
+              title: 'Help',
+              subtitle: 'Common questions',
+              onTap: () => Navigator.push(
+                  context, MaterialPageRoute(builder: (_) => const HelpScreen()))),
         ]),
       ),
-      const SizedBox(height: 20),
-      if (profile.isGovernment && profile.isVerified) ...[
-        OutlinedButton.icon(
-          onPressed: () async {
-            await Navigator.pushNamed(context, '/employment');
-            onReload();
-          },
-          icon: const Icon(Icons.work_outline_rounded),
-          label: const Text('Employment details'),
-        ),
-        const SizedBox(height: 10),
-      ],
-      OutlinedButton.icon(
-        onPressed: () => _changeEmail(context),
-        icon: const Icon(Icons.alternate_email_rounded),
-        label: const Text('Change e-mail'),
-      ),
-      const SizedBox(height: 10),
-      OutlinedButton.icon(
-        onPressed: () => _editAddress(context),
-        icon: const Icon(Icons.edit_location_alt_outlined),
-        label: const Text('Change address'),
-      ),
-      const SizedBox(height: 10),
-      OutlinedButton.icon(
-        onPressed: () => Navigator.push(
-            context, MaterialPageRoute(builder: (_) => const HelpScreen())),
-        icon: const Icon(Icons.help_outline_rounded),
-        label: const Text('Help'),
-      ),
-      const SizedBox(height: 10),
-      OutlinedButton.icon(
-        onPressed: () async {
-          final r = await Navigator.push<Object>(
-              context, MaterialPageRoute(builder: (_) => const ChangePasswordScreen()));
-          if (r == 'expired') {
-            await onLogout(message: AppStrings.sessionExpired);
-          } else if (r == true && context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-              content: Text('Your password was changed.'),
-              behavior: SnackBarBehavior.floating,
-            ));
-          }
-        },
-        icon: const Icon(Icons.lock_reset_rounded),
-        label: const Text('Change password'),
-      ),
-      const SizedBox(height: 10),
+      const SizedBox(height: 16),
       OutlinedButton.icon(
         onPressed: () => onLogout(),
         icon: const Icon(Icons.logout_rounded),

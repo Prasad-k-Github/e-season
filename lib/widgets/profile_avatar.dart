@@ -1,0 +1,66 @@
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+import 'package:e_season/services/ticket_api.dart';
+import 'package:e_season/utils/app_theme.dart';
+
+/// The passenger's profile picture in a gold ring. Shows the first letter of the
+/// name while the photo loads, or when there is no photo or it cannot be loaded.
+class ProfileAvatar extends StatefulWidget {
+  final String initial;
+  final bool hasPhoto;
+  final double radius;
+
+  /// Replaced in tests so no server is needed.
+  final TicketApi? api;
+  const ProfileAvatar({
+    super.key,
+    required this.initial,
+    required this.hasPhoto,
+    this.radius = 22,
+    this.api,
+  });
+
+  @override
+  State<ProfileAvatar> createState() => _ProfileAvatarState();
+}
+
+class _ProfileAvatarState extends State<ProfileAvatar> {
+  Uint8List? _bytes;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.hasPhoto) _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final b = await (widget.api ?? TicketApi.fromEnv()).profilePhoto();
+      if (mounted && b != null) setState(() => _bytes = b);
+    } catch (_) {
+      // keep the letter
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = widget.radius;
+    return Container(
+      padding: const EdgeInsets.all(2),
+      decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.gold),
+      child: CircleAvatar(
+        radius: r,
+        backgroundColor: AppColors.midViolet,
+        backgroundImage: _bytes == null ? null : MemoryImage(_bytes!),
+        child: _bytes == null
+            ? Text(widget.initial,
+                style: GoogleFonts.inter(
+                    fontSize: r * 0.75, fontWeight: FontWeight.w800, color: Colors.white))
+            : null,
+      ),
+    );
+  }
+}

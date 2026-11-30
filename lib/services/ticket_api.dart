@@ -14,6 +14,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -513,6 +514,19 @@ class TicketApi {
         body: simulateFailure ? {'simulate': 'fail'} : <String, dynamic>{});
     final map = json is Map<String, dynamic> ? json : const <String, dynamic>{};
     return PayOutcome(map['paid'] == true, map['message'] as String?);
+  }
+
+  /// The passenger's own profile photo, or null when there is none or it cannot be loaded.
+  Future<Uint8List?> profilePhoto() async {
+    final token = await _session.readToken();
+    if (token == null) return null;
+    try {
+      final r = await _client.get(Uri.parse('$baseUrl/api/me/photo'),
+          headers: {'Authorization': 'Bearer $token'}).timeout(_timeout);
+      return r.statusCode == 200 && r.bodyBytes.isNotEmpty ? r.bodyBytes : null;
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> updateAddress(String address) async {

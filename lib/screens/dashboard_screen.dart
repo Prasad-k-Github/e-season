@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:e_season/utils/app_theme.dart';
+import 'package:e_season/widgets/profile_avatar.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:e_season/models/passenger_profile.dart';
@@ -104,6 +105,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         child: Column(children: [
           _Header(
               profile: profile,
+              photoApi: widget.timetableApi,
               onBell: profile == null
                   ? null
                   : () => Navigator.push(context,
@@ -136,7 +138,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       );
     }
     // The profile tab is always reachable so the passenger can log out.
-    if (_idx == 3) return _ProfileTab(profile: profile, onLogout: _logout, onReload: _load);
+    if (_idx == 3) return _ProfileTab(profile: profile, onLogout: _logout, onReload: _load, photoApi: widget.timetableApi);
     // Train times are public information: no verification needed.
     if (_idx == 2) return TimetableScreen(embedded: true, api: widget.timetableApi);
     if (!profile.isVerified) return _lockedMessage(profile);
@@ -233,7 +235,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
 class _Header extends StatelessWidget {
   final PassengerProfile? profile;
   final VoidCallback? onBell;
-  const _Header({required this.profile, this.onBell});
+  final TicketApi? photoApi;
+  const _Header({required this.profile, this.onBell, this.photoApi});
 
   @override
   Widget build(BuildContext context) {
@@ -248,13 +251,7 @@ class _Header extends StatelessWidget {
       ),
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
       child: Row(children: [
-        CircleAvatar(
-          radius: 22,
-          backgroundColor: _kGold,
-          child: Text(p?.initial ?? '',
-              style: GoogleFonts.inter(
-                  fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
-        ),
+        ProfileAvatar(initial: p?.initial ?? '', hasPhoto: p?.hasPhoto ?? false, api: photoApi),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -392,7 +389,8 @@ class _ProfileTab extends StatelessWidget {
   final PassengerProfile profile;
   final Future<void> Function({String? message}) onLogout;
   final VoidCallback onReload;
-  const _ProfileTab({required this.profile, required this.onLogout, required this.onReload});
+  final TicketApi? photoApi;
+  const _ProfileTab({required this.profile, required this.onLogout, required this.onReload, this.photoApi});
 
   Future<void> _editAddress(BuildContext context) async {
     final controller = TextEditingController(text: profile.address ?? '');
@@ -438,6 +436,16 @@ class _ProfileTab extends StatelessWidget {
                     fontSize: 14, fontWeight: FontWeight.w600, color: _kNavy)),
           );
     return ListView(padding: const EdgeInsets.all(20), children: [
+      Center(
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: ProfileAvatar(
+              initial: profile.initial,
+              hasPhoto: profile.hasPhoto,
+              radius: 46,
+              api: photoApi),
+        ),
+      ),
       Container(
         decoration: BoxDecoration(
             color: _kCard, borderRadius: BorderRadius.circular(16)),

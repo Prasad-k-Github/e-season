@@ -23,6 +23,9 @@ class ProfileAvatar extends StatefulWidget {
     this.api,
   });
 
+  /// Bumped when the passenger sets a new photo, so every avatar loads it again.
+  static final ValueNotifier<int> photoVersion = ValueNotifier<int>(0);
+
   @override
   State<ProfileAvatar> createState() => _ProfileAvatarState();
 }
@@ -34,6 +37,13 @@ class _ProfileAvatarState extends State<ProfileAvatar> {
   void initState() {
     super.initState();
     if (widget.hasPhoto) _load();
+    ProfileAvatar.photoVersion.addListener(_load);
+  }
+
+  @override
+  void dispose() {
+    ProfileAvatar.photoVersion.removeListener(_load);
+    super.dispose();
   }
 
   Future<void> _load() async {

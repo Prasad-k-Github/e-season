@@ -477,7 +477,8 @@ class _ProfileTab extends StatelessWidget {
     try {
       await (photoApi ?? TicketApi.fromEnv()).requestPhotoChange(path);
       messenger.showSnackBar(const SnackBar(
-          content: Text('New photo sent. It shows after an admin approves it.')));
+          content: Text('Your profile photo was updated.')));
+      ProfileAvatar.photoVersion.value++;
       onReload();
     } on TicketApiException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
@@ -523,16 +524,7 @@ class _ProfileTab extends StatelessWidget {
         Center(
           child: Padding(
             padding: const EdgeInsets.only(bottom: 4),
-            child: profile.pendingPhoto
-                ? Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                        color: const Color(0xFFFFF4DC),
-                        borderRadius: BorderRadius.circular(20)),
-                    child: Text('New photo waiting for approval',
-                        style: GoogleFonts.inter(fontSize: 12, color: _kNavy)),
-                  )
-                : TextButton.icon(
+            child: TextButton.icon(
                     onPressed: () => _changePhoto(context),
                     icon: const Icon(Icons.photo_camera_outlined, size: 18),
                     label: const Text('Change photo')),

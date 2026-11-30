@@ -13,7 +13,7 @@ import 'package:e_season/widgets/registration_widgets.dart';
 
 TicketApi _api(Map<String, http.Response Function(http.Request)> routes) => TicketApi(
       baseUrl: 'http://x',
-      session: MemorySessionStore(),
+      session: MemorySessionStore()..token = 't',
       client: MockClient((r) async => routes['${r.method} ${r.url.path}']!(r)),
     );
 

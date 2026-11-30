@@ -21,7 +21,7 @@ Future<void> _pump(WidgetTester tester, ProfileRepository repo,
       session: MemorySessionStore()..token = token,
       timetableApi: TicketApi(
         baseUrl: 'http://x',
-        session: MemorySessionStore(),
+        session: MemorySessionStore()..token = 't',
         client: MockClient((_) async => http.Response('[]', 200, headers: {'content-type': 'application/json'})),
       ),
     ),

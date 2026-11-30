@@ -36,6 +36,30 @@ class Station {
   const Station(this.id, this.name);
 }
 
+class TrainTime {
+  final String trainNo;
+  final String? name, type;
+  final String departs, arrives;
+  final int durationMinutes;
+  final bool isSample;
+  const TrainTime({
+    required this.trainNo,
+    this.name,
+    this.type,
+    required this.departs,
+    required this.arrives,
+    required this.durationMinutes,
+    this.isSample = false,
+  });
+}
+
+class TimetableResult {
+  final String date;
+  final List<TrainTime> items;
+  final bool isSample;
+  const TimetableResult(this.date, this.items, this.isSample);
+}
+
 class FareQuote {
   final int fareLkr;
   const FareQuote(this.fareLkr);
@@ -406,6 +430,34 @@ class TicketApi {
     return [
       for (final s in _list(json)) Station('${s['id']}', '${s['name']}'),
     ];
+  }
+
+  Future<TimetableResult> timetable({
+    required String fromId,
+    required String toId,
+    required String date,
+    String? after,
+  }) async {
+    final q = 'from=${Uri.encodeQueryComponent(fromId)}&to=${Uri.encodeQueryComponent(toId)}'
+        '&date=$date${after == null ? '' : '&after=$after'}';
+    final json = await _call('GET', '/timetable?$q');
+    final m = json is Map<String, dynamic> ? json : <String, dynamic>{};
+    return TimetableResult(
+      '${m['date'] ?? date}',
+      [
+        for (final t in _list(m['items']))
+          TrainTime(
+            trainNo: '${t['trainNo']}',
+            name: t['name'] as String?,
+            type: t['type'] as String?,
+            departs: '${t['departs']}',
+            arrives: '${t['arrives']}',
+            durationMinutes: (t['durationMinutes'] as num?)?.toInt() ?? 0,
+            isSample: t['source'] == 'sample',
+          ),
+      ],
+      m['isSample'] == true,
+    );
   }
 
   Future<FareQuote> quote({

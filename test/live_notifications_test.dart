@@ -44,7 +44,7 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 50));
     expect(got.map((n) => n.title), ['Ticket approved', 'Second']);
     expect(got.first.read, false);
-    await sub.cancel();
+    unawaited(sub.cancel()); // an async* generator only finishes cancelling once its pending read returns
     unawaited(live.close());
   });
 

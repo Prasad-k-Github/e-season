@@ -148,3 +148,91 @@ class _SeasonCountdownState extends State<SeasonCountdown> {
     );
   }
 }
+
+/// A compact countdown for the home screen: route on the left, time left on the right.
+class SeasonCountdownMini extends StatefulWidget {
+  final SeasonTicket ticket;
+  final VoidCallback? onTap;
+
+  /// Replaced in tests.
+  final DateTime Function() clock;
+  const SeasonCountdownMini({super.key, required this.ticket, this.onTap, this.clock = DateTime.now});
+
+  @override
+  State<SeasonCountdownMini> createState() => _SeasonCountdownMiniState();
+}
+
+class _SeasonCountdownMiniState extends State<SeasonCountdownMini> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  /// "12 d 05 h 30 m" while a day or more is left, otherwise "05 h 30 m 12 s".
+  static String format(Duration left) {
+    final p = countdownParts(left);
+    String two(int v) => v.toString().padLeft(2, '0');
+    return p.days > 0
+        ? '${p.days} d ${two(p.hours)} h ${two(p.minutes)} m'
+        : '${two(p.hours)} h ${two(p.minutes)} m ${two(p.seconds)} s';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final end = seasonEnd(widget.ticket);
+    final now = widget.clock();
+    if (end == null || !now.isBefore(end)) return const SizedBox.shrink();
+    final left = end.difference(now);
+    final urgent = left.inDays < 3;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+          gradient: AppColors.heroGradient,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: softShadow),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: widget.onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(children: [
+              Icon(Icons.timer_outlined,
+                  color: urgent ? const Color(0xFFFF8A8A) : AppColors.lightGold, size: 22),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Season ends in',
+                      style: GoogleFonts.inter(fontSize: 11, color: Colors.white60)),
+                  Text('${widget.ticket.fromStation} → ${widget.ticket.toStation}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.inter(
+                          fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
+                ]),
+              ),
+              Text(format(left),
+                  style: GoogleFonts.inter(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: urgent ? const Color(0xFFFF8A8A) : AppColors.lightGold)),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'package:e_season/services/ticket_api.dart';
 import 'package:e_season/utils/app_theme.dart';
+import 'package:e_season/widgets/season_countdown.dart';
 
 /// Season tickets for a month can be bought from the 25th of the month before until the 5th of that month.
 class ApplicationWindow {
@@ -160,8 +161,21 @@ class _HomeFeedState extends State<HomeFeed> {
   Widget build(BuildContext context) {
     final cards = personalCards(
         tickets: _tickets, applications: _apps, now: widget.now ?? DateTime.now());
+    final now = widget.now ?? DateTime.now();
+    SeasonTicket? running;
+    for (final t in _tickets) {
+      final end = seasonEnd(t);
+      if (t.status == 'active' && end != null && end.isAfter(now)) {
+        if (running == null || end.isBefore(seasonEnd(running)!)) running = t;
+      }
+    }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (_loaded) ...[
+        if (running != null)
+          SeasonCountdownMini(
+              ticket: running,
+              clock: () => widget.now ?? DateTime.now(),
+              onTap: () => widget.onAction(HomeAction.myPass)),
         for (final c in cards) _card(c),
         if (_notices.isNotEmpty) ...[
           const SizedBox(height: 10),

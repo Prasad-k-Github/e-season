@@ -55,4 +55,24 @@ void main() {
     expect(find.text('This season has ended'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
+
+  test('mini countdown text', () {
+    expect(SeasonCountdownMini.format(const Duration(days: 12, hours: 5, minutes: 30)), '12 d 05 h 30 m');
+    expect(SeasonCountdownMini.format(const Duration(hours: 5, minutes: 3, seconds: 9)), '05 h 03 m 09 s');
+  });
+
+  testWidgets('mini countdown shows the route and opens My Pass on tap', (tester) async {
+    var tapped = false;
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: SeasonCountdownMini(
+                ticket: _t('2026-12-01', '2026-12-31'),
+                clock: () => DateTime(2026, 12, 29, 20, 30, 15),
+                onTap: () => tapped = true))));
+    expect(find.text('A → B'), findsOneWidget);
+    expect(find.text('2 d 03 h 29 m'), findsOneWidget);
+    await tester.tap(find.text('A → B'));
+    expect(tapped, true);
+    await tester.pumpWidget(const SizedBox());
+  });
 }

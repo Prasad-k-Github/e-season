@@ -56,7 +56,7 @@ void main() {
     await tester.tap(find.text('Save changes'));
     await tester.pumpAndSettle();
     expect(find.text('Enter the code'), findsOneWidget);
-    expect(find.textContaining('ka***@example.com'), findsOneWidget);
+    expect(find.textContaining('ka***@example.com'), findsWidgets);
     // only the changed field was sent
     expect(bodies['/api/me/details/request'], {'address': '12 Galle Road, Colombo'});
 

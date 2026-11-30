@@ -554,10 +554,12 @@ class _ProfileTab extends StatelessWidget {
         ),
       const SizedBox(height: 20),
       Container(
-        decoration: BoxDecoration(
-            color: _kCard, borderRadius: BorderRadius.circular(18), boxShadow: softShadow),
-        clipBehavior: Clip.antiAlias,
-        child: Column(children: [
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), boxShadow: softShadow),
+        child: Material(
+          color: _kCard,
+          borderRadius: BorderRadius.circular(18),
+          clipBehavior: Clip.antiAlias,
+          child: Column(children: [
           _tile(context,
               icon: Icons.person_outline_rounded,
               title: 'Personal details',
@@ -604,7 +606,8 @@ class _ProfileTab extends StatelessWidget {
               subtitle: 'Common questions',
               onTap: () => Navigator.push(
                   context, MaterialPageRoute(builder: (_) => const HelpScreen()))),
-        ]),
+          ]),
+        ),
       ),
       const SizedBox(height: 16),
       OutlinedButton.icon(

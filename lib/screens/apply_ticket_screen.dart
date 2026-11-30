@@ -45,6 +45,9 @@ class _ApplyTicketScreenState extends State<ApplyTicketScreen> {
   FareQuote? _quote;
   bool _busy = false;
 
+  /// 0 = route, 1 = fare, 2 = pay. Each is its own page.
+  int _step = 0;
+
   SeasonApplicationInfo? _created;
   String? _message; // result of the last action
   bool _messageIsError = false;
@@ -129,6 +132,7 @@ class _ApplyTicketScreenState extends State<ApplyTicketScreen> {
       setState(() {
         _quote = q;
         _message = null;
+        _step = 1;
       });
     } on TicketApiException catch (e) {
       if (!mounted) return;
@@ -151,6 +155,7 @@ class _ApplyTicketScreenState extends State<ApplyTicketScreen> {
       setState(() {
         _created = app;
         _message = null;
+        _step = 2;
       });
     } on TicketApiException catch (e) {
       if (!mounted) return;
@@ -197,11 +202,28 @@ class _ApplyTicketScreenState extends State<ApplyTicketScreen> {
   }
 
   /// 0 = route, 1 = fare, 2 = pay
-  int get _stage => _created != null ? 2 : (_quote != null ? 1 : 0);
+  int get _stage => _step;
+
+  /// Back from the fare page returns to the route page with everything still filled in.
+  void _back() {
+    if (_step == 1 && !_busy) {
+      setState(() {
+        _step = 0;
+        _message = null;
+      });
+    } else {
+      Navigator.pop(context, _step == 2 ? true : null);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope(
+      canPop: _step != 1,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back();
+      },
+      child: Scaffold(
       backgroundColor: AppColors.bg,
       body: Column(children: [
         _header(),
@@ -215,13 +237,18 @@ class _ApplyTicketScreenState extends State<ApplyTicketScreen> {
                       child: AnimatedSwitcher(
                         duration: const Duration(milliseconds: 250),
                         child: KeyedSubtree(
-                          key: ValueKey(_created == null ? 'form' : 'done'),
-                          child: _created == null ? _form() : _afterApply(_created!),
+                          key: ValueKey(_step),
+                          child: _step == 2 && _created != null
+                              ? _afterApply(_created!)
+                              : _step == 1 && _quote != null
+                                  ? _fareStep(_quote!)
+                                  : _form(),
                         ),
                       ),
                     ),
         ),
       ]),
+      ),
     );
   }
 
@@ -242,7 +269,7 @@ class _ApplyTicketScreenState extends State<ApplyTicketScreen> {
             Row(children: [
               IconButton(
                 icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: Colors.white),
-                onPressed: () => Navigator.pop(context),
+                onPressed: _back,
               ),
               Expanded(
                 child: Text(widget.renewFrom == null ? 'Apply for Season' : 'Renew season ticket',
@@ -472,18 +499,50 @@ class _ApplyTicketScreenState extends State<ApplyTicketScreen> {
         ),
       ])),
       _banner(),
-      if (_quote != null) _fareCard(_quote!),
-      _quote == null
-          ? RegPrimaryButton(
-              label: 'Get fare',
-              loading: _busy,
-              onPressed: _formComplete ? _getQuote : null,
-            )
-          : RegPrimaryButton(
-              label: 'Submit application',
-              loading: _busy,
-              onPressed: _submit,
-            ),
+      RegPrimaryButton(
+        label: 'Get fare',
+        loading: _busy,
+        onPressed: _formComplete ? _getQuote : null,
+      ),
+    ]);
+  }
+
+  Widget _summaryRow(String label, String value) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 7),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SizedBox(
+              width: 96,
+              child: Text(label, style: GoogleFonts.inter(fontSize: 13, color: _muted))),
+          Expanded(
+            child: Text(value,
+                style: GoogleFonts.inter(
+                    fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.deepViolet)),
+          ),
+        ]),
+      );
+
+  /// Page 2: check the details and the fare, then submit.
+  Widget _fareStep(FareQuote q) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _fareCard(q),
+      _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _sectionTitle('Check your details'),
+        _summaryRow('From', _nameOf(_fromId) ?? ''),
+        _summaryRow('To', _nameOf(_toId) ?? ''),
+        _summaryRow('Class', _classes[_class] ?? ''),
+        _summaryRow('Season type', _periods[_period] ?? ''),
+        _summaryRow('Starts', _start == null ? '' : _iso(_start!)),
+      ])),
+      _banner(),
+      RegPrimaryButton(
+        label: 'Submit application',
+        loading: _busy,
+        onPressed: _submit,
+      ),
+      TextButton(
+        onPressed: _busy ? null : _back,
+        child: const Text('Change details'),
+      ),
     ]);
   }
 

@@ -60,5 +60,12 @@ void main() {
     expect(quoted!.path, '/api/fares/quote');
     expect(find.text('LKR 1500'), findsOneWidget);
     expect(find.text('Submit application'), findsOneWidget);
+    // The fare is its own page: the route form is gone, and "Change details" returns to it.
+    expect(find.text('Where are you travelling?'), findsNothing);
+    expect(find.text('Check your details'), findsOneWidget);
+    await tester.tap(find.text('Change details'));
+    await tester.pumpAndSettle();
+    expect(find.text('Where are you travelling?'), findsOneWidget);
+    expect(find.text('Get fare'), findsOneWidget);
   });
 }

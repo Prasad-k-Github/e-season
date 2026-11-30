@@ -82,4 +82,21 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await live.close();
   });
+
+  test('device registration sends the push token and removes it on sign-out', () async {
+    final seen = <String, Object?>{};
+    final api = TicketApi(
+      baseUrl: 'http://x',
+      session: MemorySessionStore()..token = 't',
+      client: MockClient((r) async {
+        seen[r.url.path] = jsonDecode(r.body);
+        expect(r.headers['Authorization'], 'Bearer t');
+        return http.Response('{"ok":true}', 200, headers: {'content-type': 'application/json'});
+      }),
+    );
+    await api.registerDevice('tok-123');
+    await api.unregisterDevice('tok-123');
+    expect(seen['/api/me/devices'], {'token': 'tok-123', 'platform': 'android'});
+    expect(seen['/api/me/devices/remove'], {'token': 'tok-123'});
+  });
 }

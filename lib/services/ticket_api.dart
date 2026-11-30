@@ -682,6 +682,16 @@ class TicketApi {
     }
   }
 
+  /// Tells the server this phone's push token, so notifications reach it even when the app is closed.
+  Future<void> registerDevice(String token) async {
+    await _call('POST', '/me/devices', body: {'token': token, 'platform': 'android'});
+  }
+
+  /// Sign-out: this phone stops receiving the passenger's notifications.
+  Future<void> unregisterDevice(String token) async {
+    await _call('POST', '/me/devices/remove', body: {'token': token});
+  }
+
   Future<void> markNotificationsRead() async {
     await _call('POST', '/notifications/read');
   }

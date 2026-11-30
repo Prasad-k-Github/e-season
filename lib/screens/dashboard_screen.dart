@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:e_season/services/push_service.dart';
 import 'package:e_season/utils/app_theme.dart';
 import 'package:e_season/widgets/home_feed.dart';
 import 'package:e_season/widgets/registration_widgets.dart' show pickImageWithSheet;
@@ -84,6 +85,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _liveStarted = true;
     _refreshUnread();
     _connectLive();
+    PushService.start(_liveApi); // phone notifications while the app is closed
   }
 
   Future<void> _refreshUnread() async {
@@ -172,6 +174,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _logout({String? message}) async {
+    if (widget.live) await PushService.stop(_liveApi);
     try {
       await _session.clear();
     } catch (_) {}

@@ -56,7 +56,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(asked!.queryParameters['from'], 'a');
     expect(asked!.queryParameters['to'], 'b');
-    expect(find.text('06:00 → 08:05'), findsOneWidget);
+    expect(find.text('06:00'), findsOneWidget);
+    expect(find.text('08:05'), findsOneWidget);
     expect(find.text('2 h 5 min'), findsOneWidget);
     expect(find.textContaining('Sample data'), findsOneWidget);
   });

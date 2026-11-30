@@ -5,6 +5,10 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:e_season/screens/dashboard_screen.dart';
 import 'package:e_season/services/profile_repository.dart';
 import 'package:e_season/services/session_store.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+import 'package:e_season/services/ticket_api.dart';
 import 'package:e_season/utils/app_strings.dart';
 
 Future<void> _pump(WidgetTester tester, ProfileRepository repo,
@@ -12,7 +16,15 @@ Future<void> _pump(WidgetTester tester, ProfileRepository repo,
   GoogleFonts.config.allowRuntimeFetching = false;
   await tester.pumpWidget(MaterialApp(
     routes: {'/login': (_) => const Scaffold(body: Text('LOGIN PAGE'))},
-    home: DashboardScreen(repo: repo, session: MemorySessionStore()..token = token),
+    home: DashboardScreen(
+      repo: repo,
+      session: MemorySessionStore()..token = token,
+      timetableApi: TicketApi(
+        baseUrl: 'http://x',
+        session: MemorySessionStore(),
+        client: MockClient((_) async => http.Response('[]', 200, headers: {'content-type': 'application/json'})),
+      ),
+    ),
   ));
   await tester.pumpAndSettle();
 }

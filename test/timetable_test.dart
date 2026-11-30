@@ -9,6 +9,7 @@ import 'package:http/testing.dart';
 import 'package:e_season/screens/timetable_screen.dart';
 import 'package:e_season/services/ticket_api.dart';
 import 'package:e_season/services/session_store.dart';
+import 'package:e_season/widgets/registration_widgets.dart';
 
 TicketApi _api(Map<String, http.Response Function(http.Request)> routes) => TicketApi(
       baseUrl: 'http://x',
@@ -43,11 +44,11 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(home: TimetableScreen(api: api)));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Leaving from'));
+    await tester.tap(find.byType(RegSearchPicker).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Colombo Fort').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Going to'));
+    await tester.tap(find.byType(RegSearchPicker).last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Galle').last);
     await tester.pumpAndSettle();

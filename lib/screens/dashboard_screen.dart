@@ -26,7 +26,10 @@ const _kRed    = Color(0xFFD64545);
 class DashboardScreen extends StatefulWidget {
   final ProfileRepository? repo;
   final SessionStore? session;
-  const DashboardScreen({super.key, this.repo, this.session});
+
+  /// Replaced in tests so the Schedule tab needs no server.
+  final TicketApi? timetableApi;
+  const DashboardScreen({super.key, this.repo, this.session, this.timetableApi});
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -134,7 +137,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     // The profile tab is always reachable so the passenger can log out.
     if (_idx == 3) return _ProfileTab(profile: profile, onLogout: _logout, onReload: _load);
     // Train times are public information: no verification needed.
-    if (_idx == 2) return const TimetableScreen(embedded: true);
+    if (_idx == 2) return TimetableScreen(embedded: true, api: widget.timetableApi);
     if (!profile.isVerified) return _lockedMessage(profile);
     if (_idx == 0) return _HomeTab(profile: profile);
     if (_idx == 1) {

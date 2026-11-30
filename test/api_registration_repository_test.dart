@@ -111,6 +111,7 @@ void main() {
       expect(request.fields, {
         'passengerType':     'private',
         'password':          'Passw0rd#123',
+        'phone':             '0771234567',
         'fullName':          'Nimal Perera',
         'nic':               '199012345678',
         'address':           '12 Galle Road, Colombo',
@@ -120,8 +121,6 @@ void main() {
         'consent':           'true',
         'employerName':      'ABC Pvt Ltd',
       });
-      expect(request.fields.containsKey('phone'), isFalse,
-          reason: 'the server takes the number from the verified code');
     });
 
     test('the three images go as files with their real types', () async {

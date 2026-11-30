@@ -211,6 +211,7 @@ class ApiRegistrationRepository implements RegistrationRepository {
     final fields = <String, String>{
       'passengerType':     government ? 'government' : 'private',
       'password':          data.password,
+      'phone':             data.phone,
       'fullName':          data.fullName,
       'nic':               data.nic,
       'address':           data.address,

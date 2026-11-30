@@ -75,7 +75,7 @@ void main() {
     await _pump(tester, const MockProfileRepository(status: 'pending_verification'));
     await tester.tap(find.byKey(const Key('nav-apply')));
     await tester.pump();
-    expect(find.textContaining('once your account is verified'), findsOneWidget);
+    expect(find.text('You can apply once your account is verified.'), findsOneWidget);
     expect(find.text('APPLY PAGE'), findsNothing);
   });
 

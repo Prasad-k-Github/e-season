@@ -219,75 +219,87 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   /// Four tabs with a bigger gold Apply button in the middle.
-  Widget _bottomNav(PassengerProfile profile) => Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          boxShadow: [
-            BoxShadow(
-                color: AppColors.deepViolet.withValues(alpha: 0.10),
-                blurRadius: 24,
-                offset: const Offset(0, -6)),
-          ],
-          borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(20), topRight: Radius.circular(20)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: 66,
-            child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-              _navItem(0, Icons.home_outlined, Icons.home_rounded, 'Home'),
-              _navItem(1, Icons.confirmation_num_outlined, Icons.confirmation_num_rounded,
-                  'My Pass'),
-              Expanded(
-                child: Transform.translate(
-                  offset: const Offset(0, -14),
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Tooltip(
-                      message: 'Apply for a season ticket',
-                      child: Material(
-                        color: Colors.transparent,
-                        shape: const CircleBorder(),
-                        child: InkWell(
-                          key: const Key('nav-apply'),
-                          customBorder: const CircleBorder(),
-                          onTap: () => _apply(profile),
-                          child: Container(
-                            width: 62,
-                            height: 62,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: const LinearGradient(
-                                  colors: [AppColors.lightGold, AppColors.gold],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight),
-                              border: Border.all(color: Colors.white, width: 4),
-                              boxShadow: [
-                                BoxShadow(
-                                    color: AppColors.gold.withValues(alpha: 0.5),
-                                    blurRadius: 16,
-                                    offset: const Offset(0, 6)),
-                              ],
-                            ),
-                            child: const Icon(Icons.add_rounded,
-                                size: 32, color: AppColors.deepViolet),
+  Widget _bottomNav(PassengerProfile profile) => SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 84,
+          child: Stack(children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 66,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  boxShadow: [
+                    BoxShadow(
+                        color: AppColors.deepViolet.withValues(alpha: 0.10),
+                        blurRadius: 24,
+                        offset: const Offset(0, -6)),
+                  ],
+                  borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(20), topRight: Radius.circular(20)),
+                ),
+                child: Row(children: [
+                  _navItem(0, Icons.home_outlined, Icons.home_rounded, 'Home'),
+                  _navItem(1, Icons.confirmation_num_outlined,
+                      Icons.confirmation_num_rounded, 'My Pass'),
+                  const Expanded(child: SizedBox()), // room for the Apply button
+                  _navItem(2, Icons.schedule_outlined, Icons.schedule_rounded, 'Schedule'),
+                  _navItem(3, Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
+                ]),
+              ),
+            ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: SizedBox(
+                width: 84,
+                height: 84,
+                child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                  Tooltip(
+                    message: 'Apply for a season ticket',
+                    child: Material(
+                      color: Colors.transparent,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        key: const Key('nav-apply'),
+                        customBorder: const CircleBorder(),
+                        onTap: () => _apply(profile),
+                        child: Container(
+                          width: 60,
+                          height: 60,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: const LinearGradient(
+                                colors: [AppColors.lightGold, AppColors.gold],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight),
+                            border: Border.all(color: Colors.white, width: 4),
+                            boxShadow: [
+                              BoxShadow(
+                                  color: AppColors.gold.withValues(alpha: 0.5),
+                                  blurRadius: 16,
+                                  offset: const Offset(0, 6)),
+                            ],
                           ),
+                          child: const Icon(Icons.add_rounded,
+                              size: 32, color: AppColors.deepViolet),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text('Apply',
-                        style: GoogleFonts.inter(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.deepViolet)),
-                  ]),
-                ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text('Apply',
+                      style: GoogleFonts.inter(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.deepViolet)),
+                  const SizedBox(height: 4),
+                ]),
               ),
-              _navItem(2, Icons.schedule_outlined, Icons.schedule_rounded, 'Schedule'),
-              _navItem(3, Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
-            ]),
-          ),
+            ),
+          ]),
         ),
       );
 }

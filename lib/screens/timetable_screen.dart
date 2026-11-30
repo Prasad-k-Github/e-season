@@ -137,7 +137,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
   Widget _chip(String label, bool selected, VoidCallback onTap, {IconData? icon}) => Padding(
         padding: const EdgeInsets.only(right: 8),
         child: Material(
-          color: selected ? AppColors.gold : Colors.white.withValues(alpha: 0.12),
+          color: selected ? AppColors.gold : AppColors.deepViolet.withValues(alpha: 0.07),
           borderRadius: BorderRadius.circular(20),
           child: InkWell(
             borderRadius: BorderRadius.circular(20),
@@ -146,39 +146,30 @@ class _TimetableScreenState extends State<TimetableScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 if (icon != null) ...[
-                  Icon(icon, size: 15, color: selected ? _navy : Colors.white),
+                  Icon(icon, size: 15, color: _navy),
                   const SizedBox(width: 6),
                 ],
                 Text(label,
                     style: GoogleFonts.inter(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: selected ? _navy : Colors.white)),
+                        color: _navy)),
               ]),
             ),
           ),
         ),
       );
 
-  Widget _hero() {
+  Widget _dateRow() {
     final custom = !_isToday && !_isTomorrow;
     final customLabel = '${_days[_date.weekday - 1]}, ${_date.day} ${_months[_date.month - 1]}';
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-      decoration: const BoxDecoration(
-        gradient: AppColors.heroGradient,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(children: [
-            _chip('Today', _isToday, () => _setDay(0)),
-            _chip('Tomorrow', _isTomorrow, () => _setDay(1)),
-            _chip(custom ? customLabel : 'Pick a date', custom, _pickDate,
-                icon: Icons.calendar_today_rounded),
-          ]),
-        ),
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(children: [
+        _chip('Today', _isToday, () => _setDay(0)),
+        _chip('Tomorrow', _isTomorrow, () => _setDay(1)),
+        _chip(custom ? customLabel : 'Pick a date', custom, _pickDate,
+            icon: Icons.calendar_today_rounded),
       ]),
     );
   }
@@ -194,6 +185,8 @@ class _TimetableScreenState extends State<TimetableScreen> {
           ? const Padding(
               padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()))
           : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              _dateRow(),
+              const SizedBox(height: 14),
               RegSearchPicker(
                 label: 'From',
                 hint: 'Leaving from',
@@ -390,7 +383,6 @@ class _TimetableScreenState extends State<TimetableScreen> {
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
-        _hero(),
         const SizedBox(height: 16),
         _searchCard(),
         if (_result != null)

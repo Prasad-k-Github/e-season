@@ -25,7 +25,8 @@ class NewsSection extends StatefulWidget {
   /// Replaced in tests.
   final TicketApi? api;
   final LinkOpener opener;
-  const NewsSection({super.key, this.api, this.opener = _openInBrowser});
+  final String title;
+  const NewsSection({super.key, this.api, this.opener = _openInBrowser, this.title = 'Train news'});
 
   @override
   State<NewsSection> createState() => _NewsSectionState();
@@ -71,7 +72,7 @@ class _NewsSectionState extends State<NewsSection> {
             decoration: BoxDecoration(
                 color: AppColors.gold, borderRadius: BorderRadius.circular(2))),
         const SizedBox(width: 8),
-        Text('Train news',
+        Text(widget.title,
             style: GoogleFonts.inter(
                 fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.deepViolet)),
         const Spacer(),

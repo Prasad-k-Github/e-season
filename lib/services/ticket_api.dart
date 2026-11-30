@@ -61,6 +61,12 @@ class NewsItem {
   const NewsItem(this.title, this.link, {this.source, this.publishedAt});
 }
 
+class Announcement {
+  final String id, title, body;
+  final bool pinned;
+  const Announcement(this.id, this.title, this.body, {this.pinned = false});
+}
+
 class TimetableResult {
   final String date;
   final List<TrainTime> items;
@@ -534,6 +540,16 @@ class TicketApi {
     } catch (_) {
       return null;
     }
+  }
+
+  /// Notices written by the admins that are running today, pinned first.
+  Future<List<Announcement>> announcements() async {
+    final json = await _call('GET', '/announcements');
+    final items = json is Map<String, dynamic> ? json['items'] : null;
+    return [
+      for (final a in _list(items))
+        Announcement('${a['id']}', '${a['title']}', '${a['body']}', pinned: a['pinned'] == true),
+    ];
   }
 
   /// Latest train headlines (the server keeps them for 30 minutes). Empty when none are available.

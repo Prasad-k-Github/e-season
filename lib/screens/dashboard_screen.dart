@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:e_season/utils/app_theme.dart';
+import 'package:e_season/widgets/home_feed.dart';
 import 'package:e_season/widgets/news_section.dart';
 import 'package:e_season/widgets/profile_avatar.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -142,7 +143,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     // Train times are public information: no verification needed.
     if (_idx == 2) return TimetableScreen(embedded: true, api: widget.timetableApi);
     if (!profile.isVerified) return _lockedMessage(profile);
-    if (_idx == 0) return _HomeTab(profile: profile, newsApi: widget.timetableApi);
+    if (_idx == 0) return _HomeTab(
+          profile: profile,
+          newsApi: widget.timetableApi,
+          onOpenMyPass: () => setState(() => _idx = 1));
     if (_idx == 1) {
       return MyPassTab(
         key: ValueKey('my-pass-$_passRefresh'),
@@ -387,7 +391,8 @@ class _StatusChip extends StatelessWidget {
 class _HomeTab extends StatelessWidget {
   final PassengerProfile profile;
   final TicketApi? newsApi;
-  const _HomeTab({required this.profile, this.newsApi});
+  final VoidCallback onOpenMyPass;
+  const _HomeTab({required this.profile, required this.onOpenMyPass, this.newsApi});
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
@@ -441,7 +446,15 @@ class _HomeTab extends StatelessWidget {
           const SizedBox(height: 18),
           _ApplyButton(onTap: () => Navigator.pushNamed(context, '/apply-season')),
           const SizedBox(height: 26),
-          NewsSection(api: newsApi),
+          HomeFeed(api: newsApi, onAction: (a) {
+            if (a == HomeAction.apply) {
+              Navigator.pushNamed(context, '/apply-season');
+            } else if (a == HomeAction.myPass) {
+              onOpenMyPass();
+            }
+          }),
+          const SizedBox(height: 16),
+          NewsSection(api: newsApi, title: 'Other train news'),
         ]),
       );
 }

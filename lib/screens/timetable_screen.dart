@@ -420,7 +420,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
           _emptyHint(
               icon: Icons.alt_route_rounded,
               title: 'Where to today?',
-              text: 'Choose where you are leaving from and going to, then tap Show trains.'),
+              text: 'Pick your two stations above, then tap Show trains.'),
         if (_searching)
           const Padding(padding: EdgeInsets.all(28), child: Center(child: CircularProgressIndicator())),
       ],

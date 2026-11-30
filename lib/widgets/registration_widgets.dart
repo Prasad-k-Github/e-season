@@ -333,7 +333,7 @@ class RegDropdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DropdownButtonFormField<String>(
         // Rebuild when async items arrive so the field picks them up.
-        key: ValueKey('$label-${items.length}'),
+        key: ValueKey('$label-${items.length}-$value'),
         initialValue: value,
         isExpanded: true,
         decoration: regFieldDec(label, hint, icon)

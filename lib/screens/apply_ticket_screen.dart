@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:e_season/services/ticket_api.dart';
+import 'package:e_season/utils/app_theme.dart';
 import 'package:e_season/widgets/registration_widgets.dart';
 
 // Same palette and widgets as the registration screens.
@@ -12,6 +13,8 @@ const _red = Color(0xFFD64545);
 
 const _classes = {'first': 'First class', 'second': 'Second class', 'third': 'Third class'};
 const _periods = {'weekly': 'Weekly', 'monthly': 'Monthly', 'quarterly': 'Quarterly (3 months)'};
+const _periodShort = {'weekly': 'Weekly', 'monthly': 'Monthly', 'quarterly': '3 months'};
+const _classShort = {'first': '1st', 'second': '2nd', 'third': '3rd'};
 
 /// Apply for a season ticket with the real backend: route, class, period and
 /// start date, then a fare quote, the application and the (sandbox) payment.
@@ -177,19 +180,130 @@ class _ApplyTicketScreenState extends State<ApplyTicketScreen> {
     }
   }
 
+  String? _nameOf(String? id) {
+    if (id == null) return null;
+    for (final s in _stations) {
+      if (s.id == id) return s.name;
+    }
+    return null;
+  }
+
+  String? _idOf(String? name) {
+    if (name == null) return null;
+    for (final s in _stations) {
+      if (s.name == name) return s.id;
+    }
+    return null;
+  }
+
+  /// 0 = route, 1 = fare, 2 = pay
+  int get _stage => _created != null ? 2 : (_quote != null ? 1 : 0);
+
   @override
   Widget build(BuildContext context) {
-    return RegistrationScaffold(
-      title: 'Apply for Season',
-      subtitle: 'Choose your route, class and season type',
-      child: _loading
-          ? const Padding(
-              padding: EdgeInsets.symmetric(vertical: 40),
-              child: Center(child: CircularProgressIndicator(color: _navy)))
-          : _loadError != null
-              ? _errorView()
-              : (_created == null ? _form() : _afterApply(_created!)),
+    return Scaffold(
+      backgroundColor: AppColors.bg,
+      body: Column(children: [
+        _header(),
+        Expanded(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator(color: AppColors.gold))
+              : _loadError != null
+                  ? _errorView()
+                  : SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(20, 22, 20, 32),
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 250),
+                        child: KeyedSubtree(
+                          key: ValueKey(_created == null ? 'form' : 'done'),
+                          child: _created == null ? _form() : _afterApply(_created!),
+                        ),
+                      ),
+                    ),
+        ),
+      ]),
     );
+  }
+
+  Widget _header() {
+    const labels = ['Route', 'Fare', 'Pay'];
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: AppColors.heroGradient,
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+        border: Border(bottom: BorderSide(color: AppColors.gold, width: 2)),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 8, 20, 20),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              IconButton(
+                icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: Colors.white),
+                onPressed: () => Navigator.pop(context),
+              ),
+              Expanded(
+                child: Text(widget.renewFrom == null ? 'Apply for Season' : 'Renew season ticket',
+                    style: GoogleFonts.inter(
+                        fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white)),
+              ),
+            ]),
+            Padding(
+              padding: const EdgeInsets.only(left: 12, top: 2, bottom: 16),
+              child: Text('Choose your route, class and season type',
+                  style: GoogleFonts.inter(fontSize: 12, color: Colors.white60)),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(left: 12),
+              child: Row(children: [
+                for (var i = 0; i < labels.length; i++) ...[
+                  _stepDot(i, labels[i]),
+                  if (i < labels.length - 1)
+                    Expanded(
+                      child: Container(
+                        height: 2,
+                        margin: const EdgeInsets.symmetric(horizontal: 8),
+                        color: i < _stage ? AppColors.gold : Colors.white24,
+                      ),
+                    ),
+                ],
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _stepDot(int i, String label) {
+    final done = i < _stage, current = i == _stage;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Container(
+        width: 24,
+        height: 24,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: done || current ? AppColors.gold : Colors.transparent,
+          border: Border.all(color: done || current ? AppColors.gold : Colors.white38, width: 1.5),
+        ),
+        child: done
+            ? const Icon(Icons.check_rounded, size: 15, color: AppColors.deepViolet)
+            : Text('${i + 1}',
+                style: GoogleFonts.inter(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: current ? AppColors.deepViolet : Colors.white54)),
+      ),
+      const SizedBox(width: 6),
+      Text(label,
+          style: GoogleFonts.inter(
+              fontSize: 12,
+              fontWeight: current ? FontWeight.w700 : FontWeight.w500,
+              color: done || current ? Colors.white : Colors.white54)),
+    ]);
   }
 
   Widget _errorView() => Center(
@@ -205,9 +319,20 @@ class _ApplyTicketScreenState extends State<ApplyTicketScreen> {
         ),
       );
 
-  Widget _card(Widget child) => Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: RegCard(child: child),
+  Widget _card(Widget child) => Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+            color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: softShadow),
+        child: child,
+      );
+
+  Widget _sectionTitle(String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Text(text,
+            style: GoogleFonts.inter(
+                fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.deepViolet)),
       );
 
   Widget _banner() {
@@ -218,58 +343,127 @@ class _ApplyTicketScreenState extends State<ApplyTicketScreen> {
       padding: const EdgeInsets.all(12),
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(10)),
-      child: Text(_message!, style: TextStyle(color: color)),
+          color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(_messageIsError ? Icons.error_outline_rounded : Icons.check_circle_outline_rounded,
+            color: color, size: 18),
+        const SizedBox(width: 8),
+        Expanded(child: Text(_message!, style: TextStyle(color: color, fontSize: 13))),
+      ]),
     );
   }
 
-  Widget _dropdown(String label, IconData icon, String? value,
-      Map<String, String> items, ValueChanged<String?> onChanged) {
-    return DropdownButtonFormField<String>(
-      value: value, // ignore: deprecated_member_use
-      isExpanded: true,
-      decoration: regFieldDec(label, '', icon),
-      style: GoogleFonts.inter(fontSize: 14, color: RegColors.deepViolet),
-      borderRadius: BorderRadius.circular(12),
-      items: [
-        for (final e in items.entries)
-          DropdownMenuItem(value: e.key, child: Text(e.value, overflow: TextOverflow.ellipsis)),
+  /// A row of big tappable choices (class, season type).
+  Widget _choices(Map<String, String> items, String? selected, ValueChanged<String> onPick,
+      {Map<String, String>? short}) {
+    return Row(children: [
+      for (final e in items.entries) ...[
+        Expanded(
+          child: GestureDetector(
+            onTap: _busy ? null : () => onPick(e.key),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+              decoration: BoxDecoration(
+                color: selected == e.key ? AppColors.deepViolet : AppColors.bg,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                    color: selected == e.key ? AppColors.gold : AppColors.border,
+                    width: selected == e.key ? 2 : 1),
+              ),
+              child: Column(children: [
+                if (short != null)
+                  Text(short[e.key] ?? '',
+                      style: GoogleFonts.inter(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: selected == e.key ? AppColors.lightGold : AppColors.deepViolet)),
+                Text(e.value,
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.inter(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: selected == e.key ? Colors.white : AppColors.muted)),
+              ]),
+            ),
+          ),
+        ),
+        if (e.key != items.keys.last) const SizedBox(width: 8),
       ],
-      onChanged: _busy ? null : onChanged,
-    );
+    ]);
   }
 
   Widget _form() {
-    final stationItems = {for (final s in _stations) s.id: s.name};
+    final names = [for (final s in _stations) s.name];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _card(Column(children: [
-        _dropdown('From station', Icons.trip_origin_rounded, _fromId, stationItems,
-            (v) => setState(() {
-                  _fromId = v;
-                  _invalidateQuote();
-                })),
-        const SizedBox(height: 12),
-        _dropdown('To station', Icons.place_outlined, _toId, stationItems,
-            (v) => setState(() {
-                  _toId = v;
-                  _invalidateQuote();
-                })),
-        const SizedBox(height: 12),
-        _dropdown('Class', Icons.airline_seat_recline_normal_outlined, _class, _classes,
-            (v) => setState(() {
-                  _class = v;
-                  _invalidateQuote();
-                })),
-        const SizedBox(height: 12),
-        _dropdown('Season type', Icons.date_range_outlined, _period, _periods,
+      _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _sectionTitle('Where are you travelling?'),
+        RegSearchPicker(
+          label: 'From station',
+          hint: 'Leaving from',
+          icon: Icons.trip_origin_rounded,
+          value: _nameOf(_fromId),
+          items: names,
+          searchHint: 'Search stations',
+          onChanged: (v) => setState(() {
+            _fromId = _idOf(v);
+            _invalidateQuote();
+          }),
+          validator: (_) => null,
+        ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            onPressed: _busy
+                ? null
+                : () => setState(() {
+                      final t = _fromId;
+                      _fromId = _toId;
+                      _toId = t;
+                      _invalidateQuote();
+                    }),
+            icon: const Icon(Icons.swap_vert_rounded, size: 18),
+            label: const Text('Swap'),
+          ),
+        ),
+        RegSearchPicker(
+          label: 'To station',
+          hint: 'Going to',
+          icon: Icons.place_outlined,
+          value: _nameOf(_toId),
+          items: names,
+          searchHint: 'Search stations',
+          onChanged: (v) => setState(() {
+            _toId = _idOf(v);
+            _invalidateQuote();
+          }),
+          validator: (_) => null,
+          forcedError: _fromId != null && _fromId == _toId ? 'Choose two different stations.' : null,
+        ),
+      ])),
+      _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _sectionTitle('Class'),
+        _choices(_classes, _class, (v) => setState(() {
+              _class = v;
+              _invalidateQuote();
+            }), short: _classShort),
+        const SizedBox(height: 18),
+        _sectionTitle('Season type'),
+        _choices({for (final e in _periods.entries) e.key: e.value.split(' (').first}, _period,
             (v) => setState(() {
                   _period = v;
                   _invalidateQuote();
-                })),
-        const SizedBox(height: 12),
+                }),
+            short: {'weekly': '7', 'monthly': '30', 'quarterly': '90'}),
+        const SizedBox(height: 6),
+        Text('The big number is the days of travel.',
+            style: GoogleFonts.inter(fontSize: 11, color: _muted)),
+      ])),
+      _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _sectionTitle('Start date'),
         InkWell(
           onTap: _busy ? null : _pickDate,
+          borderRadius: BorderRadius.circular(12),
           child: InputDecorator(
             decoration: regFieldDec('Start date', '', Icons.calendar_today_outlined),
             child: Text(_start == null ? 'Choose a date' : _iso(_start!),
@@ -277,16 +471,8 @@ class _ApplyTicketScreenState extends State<ApplyTicketScreen> {
           ),
         ),
       ])),
-      if (_fromId != null && _fromId == _toId)
-        _banner2('Choose two different stations.'),
       _banner(),
-      if (_quote != null)
-        _card(Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text('Fare', style: GoogleFonts.inter(color: _muted)),
-          Text('LKR ${_quote!.fareLkr}',
-              style: GoogleFonts.inter(
-                  fontSize: 22, fontWeight: FontWeight.w800, color: _navy)),
-        ])),
+      if (_quote != null) _fareCard(_quote!),
       _quote == null
           ? RegPrimaryButton(
               label: 'Get fare',
@@ -301,30 +487,68 @@ class _ApplyTicketScreenState extends State<ApplyTicketScreen> {
     ]);
   }
 
-  Widget _banner2(String text) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Text(text, style: const TextStyle(color: _red)),
+  /// The fare shown like a small ticket stub.
+  Widget _fareCard(FareQuote q) => Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+            gradient: AppColors.heroGradient,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: softShadow),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('${_nameOf(_fromId) ?? ''} → ${_nameOf(_toId) ?? ''}',
+              style: GoogleFonts.inter(
+                  fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
+          const SizedBox(height: 2),
+          Text('${_classes[_class] ?? ''} · ${_periodShort[_period] ?? ''} · from ${_start == null ? '' : _iso(_start!)}',
+              style: GoogleFonts.inter(fontSize: 12, color: Colors.white60)),
+          const SizedBox(height: 14),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text('Fare', style: GoogleFonts.inter(color: AppColors.lightGold, fontSize: 13)),
+            Text('LKR ${q.fareLkr}',
+                style: GoogleFonts.inter(
+                    fontSize: 28, fontWeight: FontWeight.w800, color: Colors.white)),
+          ]),
+        ]),
       );
 
   Widget _afterApply(SeasonApplicationInfo app) {
     return Column(children: [
       _card(Column(children: [
-        const Icon(Icons.check_circle_rounded, color: _green, size: 48),
-        const SizedBox(height: 8),
+        Container(
+          width: 64,
+          height: 64,
+          decoration: BoxDecoration(
+              shape: BoxShape.circle, color: _green.withValues(alpha: 0.12)),
+          child: const Icon(Icons.check_rounded, color: _green, size: 38),
+        ),
+        const SizedBox(height: 12),
         Text('Application submitted',
             style: GoogleFonts.inter(
-                fontSize: 18, fontWeight: FontWeight.w700, color: _navy)),
-        const SizedBox(height: 8),
+                fontSize: 18, fontWeight: FontWeight.w800, color: _navy)),
+        const SizedBox(height: 14),
         Text('${app.fromStation} → ${app.toStation}',
-            style: GoogleFonts.inter(fontWeight: FontWeight.w600)),
+            textAlign: TextAlign.center,
+            style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 15)),
+        const SizedBox(height: 2),
         Text('${_classes[app.ticketClass] ?? app.ticketClass} · ${app.startDate} to ${app.endDate}',
+            textAlign: TextAlign.center,
             style: GoogleFonts.inter(color: _muted, fontSize: 13)),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
         Text('LKR ${app.fareLkr}',
             style: GoogleFonts.inter(
-                fontSize: 22, fontWeight: FontWeight.w800, color: _navy)),
+                fontSize: 28, fontWeight: FontWeight.w800, color: _navy)),
         const SizedBox(height: 8),
-        Text(app.statusLabel, style: GoogleFonts.inter(color: _muted)),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+          decoration: BoxDecoration(
+              color: AppColors.gold.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(20)),
+          child: Text(app.statusLabel,
+              style: GoogleFonts.inter(
+                  fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.deepViolet)),
+        ),
       ])),
       _banner(),
       if (app.awaitingOfficer)

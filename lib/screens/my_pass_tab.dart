@@ -290,7 +290,7 @@ class _MyPassTabState extends State<MyPassTab> {
         ),
         child: Column(children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
             child: Column(children: [
               Text('SEASON TICKET',
                   style: GoogleFonts.inter(
@@ -298,15 +298,15 @@ class _MyPassTabState extends State<MyPassTab> {
                       letterSpacing: 3,
                       fontWeight: FontWeight.w600,
                       color: AppColors.lightGold)),
-              const SizedBox(height: 10),
+              const SizedBox(height: 6),
               Text('${t.fromStation} → ${t.toStation}',
                   textAlign: TextAlign.center,
                   style: GoogleFonts.inter(
-                      fontSize: 21,
+                      fontSize: 18,
                       fontWeight: FontWeight.w800,
                       color: Colors.white,
                       height: 1.25)),
-              const SizedBox(height: 4),
+              const SizedBox(height: 2),
               Text('${t.ticketClass[0].toUpperCase()}${t.ticketClass.substring(1)} class',
                   style: GoogleFonts.inter(color: Colors.white70, fontSize: 13)),
             ]),
@@ -339,33 +339,33 @@ class _MyPassTabState extends State<MyPassTab> {
                     borderRadius: BorderRadius.horizontal(left: Radius.circular(12)))),
           ]),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
             child: Column(children: [
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: AppColors.gold, width: 2)),
                 child: QrImageView(
                   data: t.qrToken,
                   version: QrVersions.auto,
                   errorCorrectionLevel: QrErrorCorrectLevel.L,
-                  size: 236,
+                  size: 168,
                   backgroundColor: Colors.white,
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 8),
               Text('Valid ${t.validFrom} to ${t.validTo}',
                   style: GoogleFonts.inter(
                       fontWeight: FontWeight.w700, color: Colors.white, fontSize: 14)),
-              const SizedBox(height: 4),
-              Text('Show this code to the inspector. Works without internet.',
+              const SizedBox(height: 2),
+              Text('Show this code to the inspector. Works offline.',
                   textAlign: TextAlign.center,
                   style: GoogleFonts.inter(fontSize: 12, color: Colors.white60)),
-              const SizedBox(height: 16),
+              const SizedBox(height: 10),
               Divider(height: 1, color: Colors.white.withValues(alpha: 0.18)),
-              const SizedBox(height: 14),
+              const SizedBox(height: 10),
               SeasonCountdown(ticket: t, onDark: true),
             ]),
           ),

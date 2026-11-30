@@ -91,19 +91,19 @@ class _SeasonCountdownState extends State<SeasonCountdown> {
 
     Widget box(int value, String label) => Expanded(
           child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 10),
+            padding: EdgeInsets.symmetric(vertical: dark ? 6 : 10),
             decoration: BoxDecoration(
                 color: dark ? Colors.white.withValues(alpha: 0.10) : AppColors.bg,
                 borderRadius: BorderRadius.circular(12)),
             child: Column(children: [
               Text(value.toString().padLeft(2, '0'),
                   style: GoogleFonts.inter(
-                      fontSize: dark ? 22 : 24,
+                      fontSize: dark ? 18 : 24,
                       fontWeight: FontWeight.w800,
                       color: dark ? Colors.white : AppColors.deepViolet)),
               Text(label,
                   style: GoogleFonts.inter(
-                      fontSize: 10.5, color: dark ? Colors.white60 : AppColors.muted)),
+                      fontSize: dark ? 9.5 : 10.5, color: dark ? Colors.white60 : AppColors.muted)),
             ]),
           ),
         );
@@ -131,7 +131,7 @@ class _SeasonCountdownState extends State<SeasonCountdown> {
                     color: dark ? Colors.white : AppColors.deepViolet)),
           ]),
           if (!over) ...[
-            const SizedBox(height: 12),
+            SizedBox(height: dark ? 8 : 12),
             Row(children: [
               box(p.days, 'days'),
               const SizedBox(width: 8),
@@ -143,19 +143,21 @@ class _SeasonCountdownState extends State<SeasonCountdown> {
             ]),
           ],
           if (!notStarted) ...[
-            const SizedBox(height: 14),
+            SizedBox(height: dark ? 10 : 14),
             ClipRRect(
               borderRadius: BorderRadius.circular(6),
               child: LinearProgressIndicator(
                 value: seasonProgress(t, now),
-                minHeight: 8,
+                minHeight: dark ? 6 : 8,
                 backgroundColor: dark ? Colors.white.withValues(alpha: 0.15) : AppColors.bg,
                 valueColor: AlwaysStoppedAnimation(accent),
               ),
             ),
+            if (!dark) ...[
             const SizedBox(height: 6),
             Text('${t.validFrom.substring(0, 10)}  →  ${t.validTo.substring(0, 10)}',
-                style: GoogleFonts.inter(fontSize: 11, color: dark ? Colors.white60 : AppColors.muted)),
+                style: GoogleFonts.inter(fontSize: 11, color: AppColors.muted)),
+            ],
           ],
         ]),
       ),

@@ -46,4 +46,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('K'), findsOneWidget);
   });
+
+  testWidgets('loads the photo when the profile arrives after the avatar was drawn', (tester) async {
+    final api = _api(200);
+    Widget app(bool has) => MaterialApp(
+        home: Scaffold(body: ProfileAvatar(initial: 'K', hasPhoto: has, api: api)));
+    await tester.pumpWidget(app(false));
+    await tester.pumpAndSettle();
+    expect(find.text('K'), findsOneWidget);
+    await tester.pumpWidget(app(true));
+    await tester.pumpAndSettle();
+    expect(find.text('K'), findsNothing);
+    expect(tester.widget<CircleAvatar>(find.byType(CircleAvatar)).backgroundImage, isA<MemoryImage>());
+  });
 }

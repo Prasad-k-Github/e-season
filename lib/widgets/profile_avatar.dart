@@ -46,12 +46,34 @@ class _ProfileAvatarState extends State<ProfileAvatar> {
     super.dispose();
   }
 
+  bool _loading = false;
+
+  @override
+  void didUpdateWidget(ProfileAvatar old) {
+    super.didUpdateWidget(old);
+    // the profile often arrives after the avatar was first drawn
+    if (widget.hasPhoto && (!old.hasPhoto || _bytes == null)) _load();
+    if (!widget.hasPhoto && _bytes != null) setState(() => _bytes = null);
+  }
+
   Future<void> _load() async {
+    if (_loading || !widget.hasPhoto) return;
+    _loading = true;
     try {
-      final b = await (widget.api ?? TicketApi.fromEnv()).profilePhoto();
-      if (mounted && b != null) setState(() => _bytes = b);
+      // one retry: the first request can fail while the connection is still waking up
+      for (var attempt = 0; attempt < 2; attempt++) {
+        final b = await (widget.api ?? TicketApi.fromEnv()).profilePhoto();
+        if (!mounted) return;
+        if (b != null) {
+          setState(() => _bytes = b);
+          return;
+        }
+        await Future<void>.delayed(const Duration(seconds: 2));
+      }
     } catch (_) {
       // keep the letter
+    } finally {
+      _loading = false;
     }
   }
 

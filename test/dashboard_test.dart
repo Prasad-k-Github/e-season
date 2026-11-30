@@ -46,7 +46,7 @@ void main() {
     await tester.tap(find.text('Schedule'));
     await tester.pumpAndSettle();
     expect(find.text(AppStrings.dashPendingTitle), findsNothing);
-    expect(find.text('Sri Lanka Railways (official)'), findsOneWidget);
+    expect(find.text('Show trains'), findsOneWidget);
   });
 
   testWidgets('government accounts show the institution message', (tester) async {

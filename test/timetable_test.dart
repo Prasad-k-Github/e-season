@@ -41,7 +41,7 @@ void main() {
     tester.view.physicalSize = const Size(800, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(home: TimetableScreen(api: api, opener: (_) async => true)));
+    await tester.pumpWidget(MaterialApp(home: TimetableScreen(api: api)));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Leaving from'));
     await tester.pumpAndSettle();
@@ -62,32 +62,10 @@ void main() {
 
   testWidgets('searching without stations asks to choose them', (tester) async {
     final api = _api({'GET /api/stations': (_) => _json([{'id': 'a', 'name': 'Colombo Fort'}])});
-    await tester.pumpWidget(MaterialApp(home: TimetableScreen(api: api, opener: (_) async => true)));
+    await tester.pumpWidget(MaterialApp(home: TimetableScreen(api: api)));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Show trains'));
     await tester.pump();
     expect(find.textContaining('Choose where'), findsOneWidget);
-  });
-
-  testWidgets('tapping a source opens its page in the browser', (tester) async {
-    final opened = <Uri>[];
-    await tester.pumpWidget(MaterialApp(
-      home: TimetableScreen(api: _api({'GET /api/stations': (_) => _json([])}), opener: (u) async {
-        opened.add(u);
-        return true;
-      }),
-    ));
-    await tester.tap(find.text('SLR train schedule'));
-    await tester.pump();
-    expect(opened.single.toString(), 'https://slr.malindaprasad.com/');
-  });
-
-  testWidgets('a page that cannot be opened shows a message', (tester) async {
-    await tester.pumpWidget(MaterialApp(
-      home: TimetableScreen(api: _api({'GET /api/stations': (_) => _json([])}), opener: (_) async => false),
-    ));
-    await tester.tap(find.text('Dumriya'));
-    await tester.pump();
-    expect(find.textContaining('Could not open'), findsOneWidget);
   });
 }

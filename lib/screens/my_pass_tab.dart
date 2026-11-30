@@ -351,7 +351,7 @@ class _MyPassTabState extends State<MyPassTab> {
                   data: t.qrToken,
                   version: QrVersions.auto,
                   errorCorrectionLevel: QrErrorCorrectLevel.L,
-                  size: 168,
+                  size: 196,
                   backgroundColor: Colors.white,
                 ),
               ),

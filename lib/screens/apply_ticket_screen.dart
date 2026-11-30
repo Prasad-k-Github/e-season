@@ -15,8 +15,9 @@ const _periods = {'weekly': 'Weekly', 'monthly': 'Monthly', 'quarterly': 'Quarte
 
 /// Apply for a season ticket with the real backend: route, class, period and
 /// start date, then a fare quote, the application and the (sandbox) payment.
-/// Government employees go through their institution first, so payment only
-/// appears once the officer has approved.
+/// Government employees confirmed by their institution go straight to payment
+/// like everyone else; a removed employee or one with an open institution
+/// move is told why they cannot apply.
 class ApplyTicketScreen extends StatefulWidget {
   final TicketApi? api;
   const ApplyTicketScreen({super.key, this.api});

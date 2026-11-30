@@ -138,6 +138,97 @@ class SeasonTicket {
   bool get isActive => status == 'active';
 }
 
+class InstitutionInfo {
+  final String id;
+  final String name;
+  const InstitutionInfo(this.id, this.name);
+}
+
+/// A request to change employment details or to move to another institution.
+class EmploymentChange {
+  final String id;
+  final String kind; // details | transfer | rejoin
+  final String status; // pending | approved | rejected | cancelled
+  final String? fromInstitution;
+  final String? toInstitution;
+  final String? newDesignation;
+  final String? newEmployeeNo;
+  final String? reason;
+
+  const EmploymentChange({
+    required this.id,
+    required this.kind,
+    required this.status,
+    this.fromInstitution,
+    this.toInstitution,
+    this.newDesignation,
+    this.newEmployeeNo,
+    this.reason,
+  });
+
+  factory EmploymentChange.fromJson(Map<String, dynamic> j) => EmploymentChange(
+        id: '${j['id']}',
+        kind: '${j['kind'] ?? 'details'}',
+        status: '${j['status'] ?? ''}',
+        fromInstitution: j['fromInstitution'] as String?,
+        toInstitution: j['toInstitution'] as String?,
+        newDesignation: j['newDesignation'] as String?,
+        newEmployeeNo: j['newEmployeeNo'] as String?,
+        reason: j['reason'] as String?,
+      );
+
+  String get kindLabel {
+    switch (kind) {
+      case 'transfer':
+        return 'Move to ${toInstitution ?? 'another institution'}';
+      case 'rejoin':
+        return 'Rejoin ${toInstitution ?? 'your institution'}';
+      default:
+        return 'Updated job details';
+    }
+  }
+}
+
+/// `GET /api/me/employment`: government passengers only.
+class EmploymentInfo {
+  final String institutionId;
+  final String institution;
+  final String? employeeNo;
+  final String? designation;
+  final String employmentStatus; // active | removed
+  final String? removedReason;
+  final EmploymentChange? pendingChange;
+  final EmploymentChange? lastDecision;
+
+  const EmploymentInfo({
+    required this.institutionId,
+    required this.institution,
+    required this.employmentStatus,
+    this.employeeNo,
+    this.designation,
+    this.removedReason,
+    this.pendingChange,
+    this.lastDecision,
+  });
+
+  bool get isRemoved => employmentStatus == 'removed';
+
+  factory EmploymentInfo.fromJson(Map<String, dynamic> j) {
+    EmploymentChange? change(Object? v) =>
+        v is Map<String, dynamic> ? EmploymentChange.fromJson(v) : null;
+    return EmploymentInfo(
+      institutionId: '${j['institutionId'] ?? ''}',
+      institution: '${j['institution'] ?? ''}',
+      employeeNo: j['employeeNo'] as String?,
+      designation: j['designation'] as String?,
+      employmentStatus: '${j['employmentStatus'] ?? 'active'}',
+      removedReason: j['removedReason'] as String?,
+      pendingChange: change(j['pendingChange']),
+      lastDecision: change(j['lastDecision']),
+    );
+  }
+}
+
 class PayOutcome {
   final bool paid;
   final String? message;
@@ -265,5 +356,45 @@ class TicketApi {
   Future<List<SeasonTicket>> tickets() async {
     final json = await _call('GET', '/tickets');
     return [for (final t in _list(json)) SeasonTicket.fromJson(t)];
+  }
+
+  // ---------- employment details (government passengers) ----------
+
+  Future<List<InstitutionInfo>> institutions() async {
+    final json = await _call('GET', '/institutions');
+    return [
+      for (final i in _list(json)) InstitutionInfo('${i['id']}', '${i['name']}'),
+    ];
+  }
+
+  Future<EmploymentInfo> employment() async =>
+      _employment(await _call('GET', '/me/employment'));
+
+  /// Asks the officer of the target institution to confirm new details. Leave
+  /// a field null to keep it as it is.
+  Future<EmploymentInfo> requestEmploymentChange({
+    String? institutionId,
+    String? designation,
+    String? employeeNo,
+  }) async {
+    final body = <String, dynamic>{
+      if (institutionId != null && institutionId.isNotEmpty)
+        'institutionId': institutionId,
+      if (designation != null && designation.trim().isNotEmpty)
+        'designation': designation.trim(),
+      if (employeeNo != null && employeeNo.trim().isNotEmpty)
+        'employeeNo': employeeNo.trim(),
+    };
+    return _employment(await _call('POST', '/me/employment-change', body: body));
+  }
+
+  Future<EmploymentInfo> cancelEmploymentChange() async =>
+      _employment(await _call('POST', '/me/employment-change/cancel'));
+
+  EmploymentInfo _employment(Object? json) {
+    if (json is! Map<String, dynamic>) {
+      throw const TicketApiException(AppStrings.serverUnreachable);
+    }
+    return EmploymentInfo.fromJson(json);
   }
 }

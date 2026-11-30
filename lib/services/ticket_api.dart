@@ -17,6 +17,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart' show MediaType;
 
 import 'package:e_season/services/api_support.dart';
 import 'package:e_season/services/session_store.dart';
@@ -563,6 +564,45 @@ class TicketApi {
               source: n['source'] as String?,
               publishedAt: DateTime.tryParse('${n['publishedAt']}')),
     ];
+  }
+
+  /// Sends a new profile photo. It replaces the old one only after an admin approves it.
+  Future<void> requestPhotoChange(String path) async {
+    final token = await _session.readToken();
+    if (token == null) {
+      throw const TicketApiException('Please sign in again.', unauthorized: true);
+    }
+    try {
+      final isPng = path.toLowerCase().endsWith('.png');
+      final request = http.MultipartRequest('POST', Uri.parse('$baseUrl/api/me/photo'))
+        ..headers['Authorization'] = 'Bearer $token'
+        ..headers['Accept'] = 'application/json'
+        ..files.add(await http.MultipartFile.fromPath('photo', path,
+            contentType: MediaType('image', isPng ? 'png' : 'jpeg')));
+      final streamed = await _client.send(request).timeout(const Duration(seconds: 60));
+      final r = await http.Response.fromStream(streamed);
+      if (r.statusCode >= 200 && r.statusCode < 300) return;
+      final err = readApiError(decodeJson(r.body));
+      throw TicketApiException(err.message,
+          code: err.code,
+          unauthorized: r.statusCode == 401 || err.code == 'account_disabled');
+    } on SocketException {
+      throw TicketApiException('${AppStrings.serverUnreachable} ($baseUrl)');
+    } on TimeoutException {
+      throw TicketApiException('${AppStrings.serverUnreachable} ($baseUrl)');
+    } on http.ClientException {
+      throw TicketApiException('${AppStrings.serverUnreachable} ($baseUrl)');
+    }
+  }
+
+  /// E-mails a 6-digit code to the new address.
+  Future<void> requestEmailChange(String email) async {
+    await _call('POST', '/me/email/request', body: {'email': email.trim()});
+  }
+
+  /// Changes the e-mail address once the code from [requestEmailChange] is right.
+  Future<void> confirmEmailChange(String email, String code) async {
+    await _call('POST', '/me/email/confirm', body: {'email': email.trim(), 'code': code.trim()});
   }
 
   Future<void> updateAddress(String address) async {

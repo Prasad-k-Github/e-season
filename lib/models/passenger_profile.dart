@@ -11,6 +11,9 @@ class PassengerProfile {
   /// True when a profile photo was uploaded at registration.
   final bool hasPhoto;
 
+  /// A new photo was sent and is waiting for an admin.
+  final bool pendingPhoto;
+
   /// `pending_verification`, `pending_institution_approval`, `rejected`,
   /// `verified`, ...
   final String verificationStatus;
@@ -33,6 +36,7 @@ class PassengerProfile {
     this.referenceNumber,
     this.address,
     this.hasPhoto = false,
+    this.pendingPhoto = false,
     this.rejectionReason,
     this.passengerType,
     this.institution,
@@ -64,6 +68,7 @@ class PassengerProfile {
       referenceNumber: text('referenceNumber'),
       address: text('address'),
       hasPhoto: json['hasPhoto'] == true,
+      pendingPhoto: json['pendingPhoto'] == true,
       rejectionReason: text('rejectionReason') ?? text('rejectReason'),
       passengerType: text('passengerType'),
       institution: text('institution'),

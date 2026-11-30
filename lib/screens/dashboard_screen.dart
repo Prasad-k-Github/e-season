@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:e_season/utils/app_theme.dart';
+import 'package:e_season/widgets/change_email_dialog.dart';
 import 'package:e_season/widgets/home_feed.dart';
+import 'package:e_season/widgets/registration_widgets.dart' show pickImageWithSheet;
 import 'package:e_season/widgets/news_section.dart';
 import 'package:e_season/widgets/profile_avatar.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -468,6 +470,30 @@ class _ProfileTab extends StatelessWidget {
   final TicketApi? photoApi;
   const _ProfileTab({required this.profile, required this.onLogout, required this.onReload, this.photoApi});
 
+  Future<void> _changePhoto(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final path = await pickImageWithSheet(context);
+    if (path == null) return;
+    try {
+      await (photoApi ?? TicketApi.fromEnv()).requestPhotoChange(path);
+      messenger.showSnackBar(const SnackBar(
+          content: Text('New photo sent. It shows after an admin approves it.')));
+      onReload();
+    } on TicketApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
+  Future<void> _changeEmail(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final changed = await showDialog<bool>(
+        context: context, builder: (_) => ChangeEmailDialog(api: photoApi));
+    if (changed == true) {
+      messenger.showSnackBar(const SnackBar(content: Text('E-mail address changed.')));
+      onReload();
+    }
+  }
+
   Future<void> _editAddress(BuildContext context) async {
     final controller = TextEditingController(text: profile.address ?? '');
     final messenger = ScaffoldMessenger.of(context);
@@ -522,6 +548,25 @@ class _ProfileTab extends StatelessWidget {
               api: photoApi),
         ),
       ),
+      if (profile.isVerified)
+        Center(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: profile.pendingPhoto
+                ? Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                        color: const Color(0xFFFFF4DC),
+                        borderRadius: BorderRadius.circular(20)),
+                    child: Text('New photo waiting for approval',
+                        style: GoogleFonts.inter(fontSize: 12, color: _kNavy)),
+                  )
+                : TextButton.icon(
+                    onPressed: () => _changePhoto(context),
+                    icon: const Icon(Icons.photo_camera_outlined, size: 18),
+                    label: const Text('Change photo')),
+          ),
+        ),
       Container(
         decoration: BoxDecoration(
             color: _kCard, borderRadius: BorderRadius.circular(16)),
@@ -558,6 +603,12 @@ class _ProfileTab extends StatelessWidget {
         ),
         const SizedBox(height: 10),
       ],
+      OutlinedButton.icon(
+        onPressed: () => _changeEmail(context),
+        icon: const Icon(Icons.alternate_email_rounded),
+        label: const Text('Change e-mail'),
+      ),
+      const SizedBox(height: 10),
       OutlinedButton.icon(
         onPressed: () => _editAddress(context),
         icon: const Icon(Icons.edit_location_alt_outlined),

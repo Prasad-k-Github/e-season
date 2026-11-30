@@ -5,6 +5,7 @@ import 'package:e_season/models/passenger_profile.dart';
 import 'package:e_season/screens/change_password_screen.dart';
 import 'package:e_season/screens/help_screen.dart';
 import 'package:e_season/screens/my_pass_tab.dart';
+import 'package:e_season/screens/timetable_screen.dart';
 import 'package:e_season/screens/notifications_screen.dart';
 import 'package:e_season/services/profile_repository.dart';
 import 'package:e_season/services/session_store.dart';
@@ -132,6 +133,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
     // The profile tab is always reachable so the passenger can log out.
     if (_idx == 3) return _ProfileTab(profile: profile, onLogout: _logout, onReload: _load);
+    // Train times are public information: no verification needed.
+    if (_idx == 2) return const TimetableScreen(embedded: true);
     if (!profile.isVerified) return _lockedMessage(profile);
     if (_idx == 0) return _HomeTab(profile: profile);
     if (_idx == 1) {
@@ -141,12 +144,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             message: m.isEmpty || m == 'Please sign in again.' ? AppStrings.sessionExpired : m),
       );
     }
-    return const _Message(
-      icon: Icons.hourglass_empty_rounded,
-      color: _kMuted,
-      title: AppStrings.dashComingSoon,
-      message: '',
-    );
+    return const SizedBox.shrink();
   }
 
   Widget _lockedMessage(PassengerProfile p) {

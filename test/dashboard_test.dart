@@ -42,9 +42,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(AppStrings.dashPendingTitle), findsOneWidget);
 
+    // Train times are public: the Schedule tab works before verification.
     await tester.tap(find.text('Schedule'));
     await tester.pumpAndSettle();
-    expect(find.text(AppStrings.dashPendingTitle), findsOneWidget);
+    expect(find.text(AppStrings.dashPendingTitle), findsNothing);
+    expect(find.text('Sri Lanka Railways (official)'), findsOneWidget);
   });
 
   testWidgets('government accounts show the institution message', (tester) async {

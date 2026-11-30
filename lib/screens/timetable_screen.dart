@@ -164,31 +164,12 @@ class _TimetableScreenState extends State<TimetableScreen> {
     final custom = !_isToday && !_isTomorrow;
     final customLabel = '${_days[_date.weekday - 1]}, ${_date.day} ${_months[_date.month - 1]}';
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
       decoration: const BoxDecoration(
         gradient: AppColors.heroGradient,
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-                color: AppColors.gold.withValues(alpha: 0.2), shape: BoxShape.circle),
-            child: const Icon(Icons.train_rounded, color: AppColors.lightGold, size: 22),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Find your train',
-                  style: GoogleFonts.inter(
-                      fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white)),
-              Text('Pick a route and a day to see the trains',
-                  style: GoogleFonts.inter(fontSize: 12, color: Colors.white70)),
-            ]),
-          ),
-        ]),
-        const SizedBox(height: 16),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(children: [

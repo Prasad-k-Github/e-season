@@ -187,6 +187,7 @@ class AppStrings {
   static const applySeasonTitle  = 'Apply for Season';
   static const applySeasonSubtitle = 'Choose your class and route';
   static const applySeasonAction = 'Apply\nSeason';
+  static const applySeasonCta = 'Apply for a season ticket';
   static const classLabel        = 'Class';
   static const classHint         = 'Select class';
   static const seasonTypeLabel   = 'Season Type';

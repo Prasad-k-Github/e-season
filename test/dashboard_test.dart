@@ -41,14 +41,14 @@ void main() {
   testWidgets('verified passenger sees their name and the apply action', (tester) async {
     await _pump(tester, const MockProfileRepository());
     expect(find.text('Kasun Perera'), findsOneWidget);
-    expect(find.text(AppStrings.applySeasonAction), findsOneWidget);
+    expect(find.text(AppStrings.applySeasonCta), findsOneWidget);
     expect(find.text(AppStrings.dashPendingTitle), findsNothing);
   });
 
   testWidgets('unverified passenger sees the waiting message on every tab', (tester) async {
     await _pump(tester, const MockProfileRepository(status: 'pending_verification'));
     expect(find.text(AppStrings.dashPendingTitle), findsOneWidget);
-    expect(find.text(AppStrings.applySeasonAction), findsNothing);
+    expect(find.text(AppStrings.applySeasonCta), findsNothing);
 
     await tester.tap(find.text('My Pass'));
     await tester.pumpAndSettle();

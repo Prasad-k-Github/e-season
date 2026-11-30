@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:e_season/utils/app_theme.dart';
+import 'package:e_season/widgets/news_section.dart';
 import 'package:e_season/widgets/profile_avatar.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -142,7 +143,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     // Train times are public information: no verification needed.
     if (_idx == 2) return TimetableScreen(embedded: true, api: widget.timetableApi);
     if (!profile.isVerified) return _lockedMessage(profile);
-    if (_idx == 0) return _HomeTab(profile: profile);
+    if (_idx == 0) return _HomeTab(profile: profile, newsApi: widget.timetableApi);
     if (_idx == 1) {
       return MyPassTab(
         key: ValueKey('my-pass-$_passRefresh'),
@@ -310,7 +311,8 @@ class _StatusChip extends StatelessWidget {
 
 class _HomeTab extends StatelessWidget {
   final PassengerProfile profile;
-  const _HomeTab({required this.profile});
+  final TicketApi? newsApi;
+  const _HomeTab({required this.profile, this.newsApi});
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
@@ -361,26 +363,10 @@ class _HomeTab extends StatelessWidget {
                   style: TextStyle(color: _kRed)),
             ),
           ],
-          const SizedBox(height: 24),
-          Row(children: [
-            Container(
-                width: 4,
-                height: 16,
-                decoration: BoxDecoration(
-                    color: _kGold, borderRadius: BorderRadius.circular(2))),
-            const SizedBox(width: 8),
-            Text('Quick Actions',
-                style: GoogleFonts.inter(
-                    fontSize: 15, fontWeight: FontWeight.w700, color: _kNavy)),
-          ]),
-          const SizedBox(height: 12),
-          Row(children: [
-            _QuickAction(
-                icon: Icons.add_circle_outline_rounded,
-                label: AppStrings.applySeasonAction,
-                color: _kGreen,
-                onTap: () => Navigator.pushNamed(context, '/apply-season')),
-          ]),
+          const SizedBox(height: 18),
+          _ApplyButton(onTap: () => Navigator.pushNamed(context, '/apply-season')),
+          const SizedBox(height: 26),
+          NewsSection(api: newsApi),
         ]),
       );
 }
@@ -576,50 +562,64 @@ class _Message extends StatelessWidget {
       );
 }
 
-class _QuickAction extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final Color color;
-  final VoidCallback? onTap;
-  const _QuickAction(
-      {required this.icon, required this.label, required this.color, this.onTap});
+/// The main call to action on Home: big, gold and impossible to miss.
+class _ApplyButton extends StatelessWidget {
+  final VoidCallback onTap;
+  const _ApplyButton({required this.onTap});
 
   @override
-  Widget build(BuildContext context) => Expanded(
-        child: GestureDetector(
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
-            decoration: BoxDecoration(
-              color: _kCard,
-              borderRadius: BorderRadius.circular(14),
-              boxShadow: [
-                BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.04),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2)),
-              ],
-            ),
-            child: Column(children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(icon, color: color, size: 20),
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+                colors: [AppColors.lightGold, AppColors.gold],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight),
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: [
+              BoxShadow(
+                  color: AppColors.gold.withValues(alpha: 0.45),
+                  blurRadius: 22,
+                  offset: const Offset(0, 8)),
+            ],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(18),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+                child: Row(children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                        color: AppColors.deepViolet, borderRadius: BorderRadius.circular(14)),
+                    child: const Icon(Icons.confirmation_num_rounded,
+                        color: AppColors.lightGold, size: 24),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(AppStrings.applySeasonCta,
+                          style: GoogleFonts.inter(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.deepViolet)),
+                      Text('Choose your route and pay in minutes',
+                          style: GoogleFonts.inter(
+                              fontSize: 12, color: AppColors.deepViolet.withValues(alpha: 0.75))),
+                    ]),
+                  ),
+                  const Icon(Icons.arrow_forward_rounded, color: AppColors.deepViolet),
+                ]),
               ),
-              const SizedBox(height: 8),
-              Text(label,
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.inter(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      color: _kNavy,
-                      height: 1.3)),
-            ]),
+            ),
           ),
         ),
       );
 }
+

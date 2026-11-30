@@ -54,6 +54,13 @@ class TrainTime {
   });
 }
 
+class NewsItem {
+  final String title, link;
+  final String? source;
+  final DateTime? publishedAt;
+  const NewsItem(this.title, this.link, {this.source, this.publishedAt});
+}
+
 class TimetableResult {
   final String date;
   final List<TrainTime> items;
@@ -527,6 +534,19 @@ class TicketApi {
     } catch (_) {
       return null;
     }
+  }
+
+  /// Latest train headlines (the server keeps them for 30 minutes). Empty when none are available.
+  Future<List<NewsItem>> news() async {
+    final json = await _call('GET', '/news');
+    final items = json is Map<String, dynamic> ? json['items'] : null;
+    return [
+      for (final n in _list(items))
+        if ('${n['link']}'.startsWith('http'))
+          NewsItem('${n['title']}', '${n['link']}',
+              source: n['source'] as String?,
+              publishedAt: DateTime.tryParse('${n['publishedAt']}')),
+    ];
   }
 
   Future<void> updateAddress(String address) async {

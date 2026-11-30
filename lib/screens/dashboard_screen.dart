@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:e_season/models/passenger_profile.dart';
+import 'package:e_season/screens/change_password_screen.dart';
 import 'package:e_season/screens/my_pass_tab.dart';
 import 'package:e_season/services/profile_repository.dart';
 import 'package:e_season/services/session_store.dart';
@@ -425,6 +426,23 @@ class _ProfileTab extends StatelessWidget {
         ),
         const SizedBox(height: 10),
       ],
+      OutlinedButton.icon(
+        onPressed: () async {
+          final r = await Navigator.push<Object>(
+              context, MaterialPageRoute(builder: (_) => const ChangePasswordScreen()));
+          if (r == 'expired') {
+            await onLogout(message: AppStrings.sessionExpired);
+          } else if (r == true && context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text('Your password was changed.'),
+              behavior: SnackBarBehavior.floating,
+            ));
+          }
+        },
+        icon: const Icon(Icons.lock_reset_rounded),
+        label: const Text('Change password'),
+      ),
+      const SizedBox(height: 10),
       OutlinedButton.icon(
         onPressed: () => onLogout(),
         icon: const Icon(Icons.logout_rounded),

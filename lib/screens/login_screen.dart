@@ -1,4 +1,5 @@
 import 'package:e_season/models/registration_data.dart';
+import 'package:e_season/screens/forgot_password_screen.dart';
 import 'package:e_season/screens/register_screen.dart';
 import 'package:e_season/services/auth_repository.dart';
 import 'package:e_season/services/auth_repository_factory.dart';
@@ -81,6 +82,21 @@ class _LoginScreenState extends State<LoginScreen>
     _phoneCtrl.dispose();
     _passwordCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _forgotPassword() async {
+    final done = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+          builder: (_) => ForgotPasswordScreen(initialIdentifier: _phoneCtrl.text.trim())),
+    );
+    if (done == true && mounted) {
+      _passwordCtrl.clear();
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Password changed. Sign in with your new password.'),
+        behavior: SnackBarBehavior.floating,
+      ));
+    }
   }
 
   Future<void> _login() async {
@@ -389,7 +405,7 @@ class _LoginScreenState extends State<LoginScreen>
         Align(
           alignment: Alignment.centerRight,
           child: TextButton(
-            onPressed: () {},
+            onPressed: _forgotPassword,
             style: TextButton.styleFrom(
                 padding: EdgeInsets.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap),

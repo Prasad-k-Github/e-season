@@ -1,0 +1,150 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+import 'package:e_season/services/ticket_api.dart';
+import 'package:e_season/utils/app_theme.dart';
+
+/// Days, hours, minutes and seconds in a [Duration] (never negative).
+({int days, int hours, int minutes, int seconds}) countdownParts(Duration d) {
+  final s = d.isNegative ? 0 : d.inSeconds;
+  return (days: s ~/ 86400, hours: (s % 86400) ~/ 3600, minutes: (s % 3600) ~/ 60, seconds: s % 60);
+}
+
+DateTime? _day(String text) =>
+    DateTime.tryParse(text.length >= 10 ? text.substring(0, 10) : text);
+
+/// The ticket works from the start of the first day to the end of the last day.
+DateTime? seasonStart(SeasonTicket t) => _day(t.validFrom);
+DateTime? seasonEnd(SeasonTicket t) {
+  final d = _day(t.validTo);
+  return d == null ? null : DateTime(d.year, d.month, d.day + 1); // the moment the last day is over
+}
+
+/// 0.0 at the start of the season, 1.0 once it is over.
+double seasonProgress(SeasonTicket t, DateTime now) {
+  final a = seasonStart(t), b = seasonEnd(t);
+  if (a == null || b == null) return 0;
+  final total = b.difference(a).inSeconds;
+  if (total <= 0) return 1;
+  return (now.difference(a).inSeconds / total).clamp(0.0, 1.0);
+}
+
+/// Live count down to the end of a season ticket, with a bar showing how much of the season is used.
+/// Turns amber in the last 7 days and red in the last 3.
+class SeasonCountdown extends StatefulWidget {
+  final SeasonTicket ticket;
+
+  /// Replaced in tests.
+  final DateTime Function() clock;
+  const SeasonCountdown({super.key, required this.ticket, this.clock = DateTime.now});
+
+  @override
+  State<SeasonCountdown> createState() => _SeasonCountdownState();
+}
+
+class _SeasonCountdownState extends State<SeasonCountdown> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = widget.ticket;
+    final now = widget.clock();
+    final start = seasonStart(t), end = seasonEnd(t);
+    if (start == null || end == null) return const SizedBox.shrink();
+
+    final notStarted = now.isBefore(start);
+    final over = !now.isBefore(end);
+    final target = notStarted ? start : end;
+    final p = countdownParts(target.difference(now));
+    final daysLeft = end.difference(now).inDays;
+    final accent = over || (!notStarted && daysLeft < 3)
+        ? AppColors.red
+        : (!notStarted && daysLeft < 7 ? AppColors.gold : AppColors.green);
+    final heading = over
+        ? 'This season has ended'
+        : notStarted
+            ? 'Season starts in'
+            : 'Season ends in';
+
+    Widget box(int value, String label) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            decoration: BoxDecoration(
+                color: AppColors.bg, borderRadius: BorderRadius.circular(12)),
+            child: Column(children: [
+              Text(value.toString().padLeft(2, '0'),
+                  style: GoogleFonts.inter(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.deepViolet)),
+              Text(label, style: GoogleFonts.inter(fontSize: 10.5, color: AppColors.muted)),
+            ]),
+          ),
+        );
+
+    return Semantics(
+      container: true,
+      label: over ? heading : '$heading ${p.days} days ${p.hours} hours ${p.minutes} minutes',
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: softShadow),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Icon(over ? Icons.event_busy_rounded : Icons.timer_outlined, color: accent, size: 20),
+            const SizedBox(width: 8),
+            Text(heading,
+                style: GoogleFonts.inter(
+                    fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.deepViolet)),
+          ]),
+          if (!over) ...[
+            const SizedBox(height: 12),
+            Row(children: [
+              box(p.days, 'days'),
+              const SizedBox(width: 8),
+              box(p.hours, 'hours'),
+              const SizedBox(width: 8),
+              box(p.minutes, 'minutes'),
+              const SizedBox(width: 8),
+              box(p.seconds, 'seconds'),
+            ]),
+          ],
+          if (!notStarted) ...[
+            const SizedBox(height: 14),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: seasonProgress(t, now),
+                minHeight: 8,
+                backgroundColor: AppColors.bg,
+                valueColor: AlwaysStoppedAnimation(accent),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text('${t.validFrom.substring(0, 10)}  →  ${t.validTo.substring(0, 10)}',
+                style: GoogleFonts.inter(fontSize: 11, color: AppColors.muted)),
+          ],
+        ]),
+      ),
+    );
+  }
+}

@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:e_season/utils/app_theme.dart';
+import 'package:e_season/widgets/season_countdown.dart';
 import 'package:flutter/rendering.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -174,6 +175,8 @@ class _MyPassTabState extends State<MyPassTab> {
         children: [
           if (active != null) ...[
             RepaintBoundary(key: _ticketKey, child: _ticketCard(active)),
+            const SizedBox(height: 12),
+            SeasonCountdown(ticket: active),
             _ticketActions(active),
           ] else
             _noTicket(),

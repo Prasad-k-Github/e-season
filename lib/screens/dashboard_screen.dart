@@ -36,7 +36,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   late final SessionStore _session = widget.session ?? SecureSessionStore();
 
   int _idx = 0;
-  int _passRefresh = 0; // bumped to reload My Pass after applying
+  final int _passRefresh = 0; // part of the My Pass key
   bool _loading = true;
   String? _error;
   PassengerProfile? _profile;

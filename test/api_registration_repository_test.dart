@@ -145,6 +145,7 @@ void main() {
       expect(rec.multipart.fields, {
         'passengerType':     'government',
         'password':          'Passw0rd#123',
+        'phone':             '0712345678',
         'fullName':          'Kamala Silva',
         'nic':               '199112345678',
         'address':           '45 Temple Road, Kandy',

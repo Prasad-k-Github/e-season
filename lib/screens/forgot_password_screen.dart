@@ -5,7 +5,6 @@ import 'package:e_season/services/password_api.dart';
 import 'package:e_season/utils/validation_utils.dart';
 import 'package:e_season/widgets/registration_widgets.dart';
 
-const _navy = RegColors.deepViolet;
 const _muted = RegColors.muted;
 const _green = RegColors.green;
 const _red = Color(0xFFD64545);

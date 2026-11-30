@@ -43,9 +43,11 @@ class HelpScreen extends StatelessWidget {
           for (final t in helpTopics)
             Container(
               margin: const EdgeInsets.only(bottom: 10),
-              decoration: BoxDecoration(
-                  color: Colors.white, borderRadius: BorderRadius.circular(12)),
-              child: Theme(
+              child: Material(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                clipBehavior: Clip.antiAlias,
+                child: Theme(
                 data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
                 child: ExpansionTile(
                   title: Text(t.$1,
@@ -56,6 +58,7 @@ class HelpScreen extends StatelessWidget {
                     Text(t.$2, style: GoogleFonts.inter(fontSize: 13, color: _muted, height: 1.4)),
                   ],
                 ),
+              ),
               ),
             ),
         ],

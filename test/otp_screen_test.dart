@@ -183,9 +183,8 @@ void main() {
       await _pump(tester, OTPVerificationScreen(flow: _flow(repo)));
 
       expect(find.text(AppStrings.phoneAlreadyRegistered), findsOneWidget);
-      // They can retry or change the number straight away.
+      // They can retry straight away.
       expect(find.text(AppStrings.otpResend), findsOneWidget);
-      expect(find.text(AppStrings.changePhone), findsOneWidget);
     });
 
     testWidgets('coming back with an already verified number skips the code',

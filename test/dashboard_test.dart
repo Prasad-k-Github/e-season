@@ -11,7 +11,7 @@ Future<void> _pump(WidgetTester tester, ProfileRepository repo,
     {String? token = 't'}) async {
   GoogleFonts.config.allowRuntimeFetching = false;
   await tester.pumpWidget(MaterialApp(
-    routes: {'/login': (_) => const Text('LOGIN PAGE')},
+    routes: {'/login': (_) => const Scaffold(body: Text('LOGIN PAGE'))},
     home: DashboardScreen(repo: repo, session: MemorySessionStore()..token = token),
   ));
   await tester.pumpAndSettle();

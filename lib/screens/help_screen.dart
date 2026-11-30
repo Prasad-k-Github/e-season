@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-const _navy = Color(0xFF0A2558);
+const _navy = Color(0xFF1A0533);
 const _muted = Color(0xFF8A94A6);
 
 const helpTopics = <(String, String)>[
@@ -30,7 +30,7 @@ class HelpScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F6FA),
+      backgroundColor: const Color(0xFFF5F3F9),
       appBar: AppBar(
         title: Text('Help', style: GoogleFonts.inter(fontWeight: FontWeight.w700)),
         backgroundColor: Colors.white,

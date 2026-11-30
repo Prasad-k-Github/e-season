@@ -6,7 +6,7 @@ import 'package:e_season/routes.dart';
 import 'package:e_season/screens/dashboard_screen.dart';
 import 'package:e_season/screens/home_screen.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:e_season/utils/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,11 +31,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-        textTheme: GoogleFonts.aleoTextTheme(),
-        useMaterial3: true,
-      ),
+      theme: buildAppTheme(),
       initialRoute: '/',
       routes: getRoutes(),
     );

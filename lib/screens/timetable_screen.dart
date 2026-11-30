@@ -4,7 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:e_season/services/ticket_api.dart';
 import 'package:e_season/widgets/registration_widgets.dart';
 
-const _navy = Color(0xFF0A2558);
+const _navy = Color(0xFF1A0533);
 const _muted = Color(0xFF8A94A6);
 
 class TimetableScreen extends StatefulWidget {
@@ -215,7 +215,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
     );
     if (widget.embedded) return list;
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F6FA),
+      backgroundColor: const Color(0xFFF5F3F9),
       appBar: AppBar(
         title: Text('Train time table', style: GoogleFonts.inter(fontWeight: FontWeight.w700)),
         backgroundColor: Colors.white,

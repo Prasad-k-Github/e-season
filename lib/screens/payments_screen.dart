@@ -3,7 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'package:e_season/services/ticket_api.dart';
 
-const _navy = Color(0xFF0A2558);
+const _navy = Color(0xFF1A0533);
 const _muted = Color(0xFF8A94A6);
 const _green = Color(0xFF1DA462);
 const _red = Color(0xFFD64545);
@@ -70,7 +70,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F6FA),
+      backgroundColor: const Color(0xFFF5F3F9),
       appBar: AppBar(
         title: Text('Payments', style: GoogleFonts.inter(fontWeight: FontWeight.w700)),
         backgroundColor: Colors.white,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:e_season/utils/app_theme.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:e_season/models/passenger_profile.dart';
@@ -12,9 +13,9 @@ import 'package:e_season/services/session_store.dart';
 import 'package:e_season/services/ticket_api.dart';
 import 'package:e_season/utils/app_strings.dart';
 
-const _kNavy   = Color(0xFF0A2558);
+const _kNavy   = Color(0xFF1A0533);
 const _kGold   = Color(0xFFE8A020);
-const _kBg     = Color(0xFFF2F5FB);
+const _kBg     = Color(0xFFF5F3F9);
 const _kCard   = Colors.white;
 const _kMuted  = Color(0xFF8A94A6);
 const _kGreen  = Color(0xFF1DA462);
@@ -181,9 +182,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
           color: Colors.white,
           boxShadow: [
             BoxShadow(
-                color: Colors.black.withValues(alpha: 0.07),
-                blurRadius: 16,
-                offset: const Offset(0, -4)),
+                color: AppColors.deepViolet.withValues(alpha: 0.10),
+                blurRadius: 24,
+                offset: const Offset(0, -6)),
           ],
           borderRadius: const BorderRadius.only(
               topLeft: Radius.circular(20), topRight: Radius.circular(20)),
@@ -195,7 +196,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             currentIndex: _idx,
             onTap: (i) => setState(() => _idx = i),
             backgroundColor: Colors.white,
-            selectedItemColor: _kNavy,
+            selectedItemColor: AppColors.deepViolet,
             unselectedItemColor: _kMuted,
             selectedLabelStyle:
                 GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600),
@@ -240,9 +241,10 @@ class _Header extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: const BoxDecoration(
-        color: _kNavy,
+        gradient: AppColors.heroGradient,
         borderRadius: BorderRadius.only(
             bottomLeft: Radius.circular(28), bottomRight: Radius.circular(28)),
+        border: Border(bottom: BorderSide(color: AppColors.gold, width: 2)),
       ),
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
       child: Row(children: [
@@ -321,12 +323,9 @@ class _HomeTab extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF0A2558), Color(0xFF1A4A9C)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              gradient: AppColors.heroGradient,
               borderRadius: BorderRadius.circular(20),
+              boxShadow: softShadow,
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [

@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:e_season/utils/app_theme.dart';
 import 'package:flutter/rendering.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -12,7 +13,7 @@ import 'package:e_season/screens/apply_ticket_screen.dart';
 import 'package:e_season/screens/payments_screen.dart';
 import 'package:e_season/services/ticket_api.dart';
 
-const _navy = Color(0xFF0A2558);
+const _navy = Color(0xFF1A0533);
 const _gold = Color(0xFFE8A020);
 const _muted = Color(0xFF8A94A6);
 const _green = Color(0xFF1DA462);
@@ -281,37 +282,88 @@ class _MyPassTabState extends State<MyPassTab> {
       );
 
   Widget _ticketCard(SeasonTicket t) => Container(
-        padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: _gold, width: 2)),
+          gradient: AppColors.heroGradient,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: softShadow,
+        ),
         child: Column(children: [
-          Text('SEASON TICKET',
-              style: GoogleFonts.inter(
-                  fontSize: 12, letterSpacing: 1.5, color: _muted)),
-          const SizedBox(height: 6),
-          Text('${t.fromStation} → ${t.toStation}',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.inter(
-                  fontSize: 18, fontWeight: FontWeight.w800, color: _navy)),
-          Text('${t.ticketClass[0].toUpperCase()}${t.ticketClass.substring(1)} class',
-              style: GoogleFonts.inter(color: _muted)),
-          const SizedBox(height: 14),
-          QrImageView(
-            data: t.qrToken,
-            version: QrVersions.auto,
-            errorCorrectionLevel: QrErrorCorrectLevel.L,
-            size: 260,
-            backgroundColor: Colors.white,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+            child: Column(children: [
+              Text('SEASON TICKET',
+                  style: GoogleFonts.inter(
+                      fontSize: 11,
+                      letterSpacing: 3,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.lightGold)),
+              const SizedBox(height: 10),
+              Text('${t.fromStation} → ${t.toStation}',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.inter(
+                      fontSize: 21,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                      height: 1.25)),
+              const SizedBox(height: 4),
+              Text('${t.ticketClass[0].toUpperCase()}${t.ticketClass.substring(1)} class',
+                  style: GoogleFonts.inter(color: Colors.white70, fontSize: 13)),
+            ]),
           ),
-          const SizedBox(height: 10),
-          Text('Valid ${t.validFrom} to ${t.validTo}',
-              style: GoogleFonts.inter(fontWeight: FontWeight.w600)),
-          const SizedBox(height: 4),
-          Text('Show this code to the inspector. Works without internet.',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.inter(fontSize: 12, color: _muted)),
+          // Tear-off line with notches, like a paper ticket.
+          Row(children: [
+            Container(
+                width: 12,
+                height: 24,
+                decoration: const BoxDecoration(
+                    color: AppColors.bg,
+                    borderRadius: BorderRadius.horizontal(right: Radius.circular(12)))),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (_, c) => Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: List.generate(
+                    (c.maxWidth / 10).floor(),
+                    (_) => Container(
+                        width: 5, height: 1.5, color: Colors.white.withValues(alpha: 0.28)),
+                  ),
+                ),
+              ),
+            ),
+            Container(
+                width: 12,
+                height: 24,
+                decoration: const BoxDecoration(
+                    color: AppColors.bg,
+                    borderRadius: BorderRadius.horizontal(left: Radius.circular(12)))),
+          ]),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+            child: Column(children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.gold, width: 2)),
+                child: QrImageView(
+                  data: t.qrToken,
+                  version: QrVersions.auto,
+                  errorCorrectionLevel: QrErrorCorrectLevel.L,
+                  size: 236,
+                  backgroundColor: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text('Valid ${t.validFrom} to ${t.validTo}',
+                  style: GoogleFonts.inter(
+                      fontWeight: FontWeight.w700, color: Colors.white, fontSize: 14)),
+              const SizedBox(height: 4),
+              Text('Show this code to the inspector. Works without internet.',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.inter(fontSize: 12, color: Colors.white60)),
+            ]),
+          ),
         ]),
       );
 

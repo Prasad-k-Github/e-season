@@ -57,9 +57,9 @@ class TrainTime {
 
 class NewsItem {
   final String title, link;
-  final String? source;
+  final String? source, image;
   final DateTime? publishedAt;
-  const NewsItem(this.title, this.link, {this.source, this.publishedAt});
+  const NewsItem(this.title, this.link, {this.source, this.image, this.publishedAt});
 }
 
 class Announcement {
@@ -571,6 +571,7 @@ class TicketApi {
         if ('${n['link']}'.startsWith('http'))
           NewsItem('${n['title']}', '${n['link']}',
               source: n['source'] as String?,
+              image: '${n['image']}'.startsWith('http') ? n['image'] as String : null,
               publishedAt: DateTime.tryParse('${n['publishedAt']}')),
     ];
   }

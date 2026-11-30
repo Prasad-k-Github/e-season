@@ -35,7 +35,7 @@ void main() {
     final opened = <Uri>[];
     final api = _api(() => _json({
           'items': [
-            {'title': 'Coastal line resumes', 'link': 'https://example.com/a', 'source': 'Daily Example', 'publishedAt': DateTime.now().toIso8601String()},
+            {'title': 'Coastal line resumes', 'link': 'https://example.com/a', 'source': 'Daily Example', 'image': 'https://img.example.com/a.jpg', 'publishedAt': DateTime.now().toIso8601String()},
             {'title': 'Unsafe', 'link': 'javascript:alert(1)'},
           ],
         }));

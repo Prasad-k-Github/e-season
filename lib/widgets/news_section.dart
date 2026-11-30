@@ -109,6 +109,8 @@ class _NewsSectionState extends State<NewsSection> {
                 child: Padding(
                   padding: const EdgeInsets.all(14),
                   child: Row(children: [
+                    _Thumb(url: n.image),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(n.title,
@@ -128,8 +130,6 @@ class _NewsSectionState extends State<NewsSection> {
                             style: GoogleFonts.inter(fontSize: 11, color: AppColors.muted)),
                       ]),
                     ),
-                    const SizedBox(width: 8),
-                    const Icon(Icons.open_in_new_rounded, size: 16, color: AppColors.muted),
                   ]),
                 ),
               ),
@@ -144,4 +144,32 @@ class _NewsSectionState extends State<NewsSection> {
   Widget _note(String text) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Text(text, style: GoogleFonts.inter(fontSize: 13, color: AppColors.muted)));
+}
+
+/// The article's picture, or a violet tile with a train when there is none (or it cannot load).
+class _Thumb extends StatelessWidget {
+  final String? url;
+  const _Thumb({this.url});
+
+  Widget get _placeholder => Container(
+        decoration: const BoxDecoration(gradient: AppColors.heroGradient),
+        child: const Center(child: Icon(Icons.train_rounded, color: AppColors.lightGold, size: 30)),
+      );
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: SizedBox(
+          width: 84,
+          height: 84,
+          child: url == null
+              ? _placeholder
+              : Image.network(
+                  url!,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => _placeholder,
+                  loadingBuilder: (_, child, p) => p == null ? child : _placeholder,
+                ),
+        ),
+      );
 }

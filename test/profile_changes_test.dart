@@ -48,7 +48,7 @@ void main() {
     final dir = await Directory.systemTemp.createTemp('photo');
     final file = File('${dir.path}/me.jpg')..writeAsBytesSync([1, 2, 3]);
     final api = _api((r) async => _json({'error': {'code': 'bad_image', 'message': 'The photo is not a valid JPEG or PNG image'}}, 400));
-    expect(api.requestPhotoChange(file.path),
+    await expectLater(api.requestPhotoChange(file.path),
         throwsA(isA<TicketApiException>().having((e) => e.message, 'message', contains('not a valid'))));
     await dir.delete(recursive: true);
   });

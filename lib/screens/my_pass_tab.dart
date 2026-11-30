@@ -128,8 +128,10 @@ class _MyPassTabState extends State<MyPassTab> {
       final dir = await getTemporaryDirectory();
       final file = File('${dir.path}/season-ticket-${t.validTo}.png');
       await file.writeAsBytes(bytes.buffer.asUint8List(), flush: true);
-      await Share.shareXFiles([XFile(file.path)],
-          text: 'Season ticket ${t.fromStation} to ${t.toStation}, valid until ${t.validTo}');
+      await SharePlus.instance.share(ShareParams(
+        files: [XFile(file.path)],
+        text: 'Season ticket ${t.fromStation} to ${t.toStation}, valid until ${t.validTo}',
+      ));
     } catch (_) {
       if (mounted) _snack('Could not save the ticket. Try again.');
     }

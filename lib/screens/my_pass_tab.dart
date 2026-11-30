@@ -1,8 +1,15 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import 'package:e_season/screens/apply_ticket_screen.dart';
+import 'package:e_season/screens/payments_screen.dart';
 import 'package:e_season/services/ticket_api.dart';
 
 const _navy = Color(0xFF0A2558);
@@ -32,6 +39,7 @@ class _MyPassTabState extends State<MyPassTab> {
   List<SeasonTicket> _tickets = const [];
   List<SeasonApplicationInfo> _apps = const [];
   String? _busyId;
+  final GlobalKey _ticketKey = GlobalKey();
 
   @override
   void initState() {
@@ -93,12 +101,38 @@ class _MyPassTabState extends State<MyPassTab> {
     }
   }
 
-  Future<void> _openApply() async {
+  Future<void> _openApply({SeasonTicket? renewFrom}) async {
     final changed = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(builder: (_) => ApplyTicketScreen(api: _api)),
+      MaterialPageRoute(
+          builder: (_) => ApplyTicketScreen(api: _api, renewFrom: renewFrom)),
     );
     if (changed == true) _load();
+  }
+
+  void _openPayments() => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => PaymentsScreen(api: _api)),
+      );
+
+  /// Saves the ticket card as a picture and opens the share sheet (save to
+  /// Photos/Files, send by message, print).
+  Future<void> _shareTicket(SeasonTicket t) async {
+    try {
+      final boundary = _ticketKey.currentContext?.findRenderObject()
+          as RenderRepaintBoundary?;
+      if (boundary == null) return;
+      final image = await boundary.toImage(pixelRatio: 3);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (bytes == null) return;
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/season-ticket-${t.validTo}.png');
+      await file.writeAsBytes(bytes.buffer.asUint8List(), flush: true);
+      await Share.shareXFiles([XFile(file.path)],
+          text: 'Season ticket ${t.fromStation} to ${t.toStation}, valid until ${t.validTo}');
+    } catch (_) {
+      if (mounted) _snack('Could not save the ticket. Try again.');
+    }
   }
 
   @override
@@ -135,8 +169,22 @@ class _MyPassTabState extends State<MyPassTab> {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          if (active != null) _ticketCard(active) else _noTicket(),
-          const SizedBox(height: 16),
+          if (active != null) ...[
+            RepaintBoundary(key: _ticketKey, child: _ticketCard(active)),
+            _ticketActions(active),
+          ] else
+            _noTicket(),
+          if (active == null) ..._renewExpired(past),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: _openPayments,
+              icon: const Icon(Icons.receipt_long_rounded),
+              label: const Text('Payments and receipts'),
+            ),
+          ),
+          const SizedBox(height: 8),
           if (_apps.isNotEmpty) ...[
             _heading('Applications'),
             for (final a in _apps) _appTile(a),
@@ -149,6 +197,59 @@ class _MyPassTabState extends State<MyPassTab> {
         ],
       ),
     );
+  }
+
+  Widget _ticketActions(SeasonTicket t) {
+    final left = t.daysLeft();
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Column(children: [
+        if (t.canRenew())
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+                color: const Color(0xFFFFF4DD),
+                borderRadius: BorderRadius.circular(12)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(
+                  left != null && left > 1
+                      ? 'This ticket ends in $left days.'
+                      : 'This ticket ends today.',
+                  style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: _navy)),
+              const SizedBox(height: 6),
+              ElevatedButton(
+                onPressed: () => _openApply(renewFrom: t),
+                style: ElevatedButton.styleFrom(
+                    backgroundColor: _gold, foregroundColor: _navy),
+                child: const Text('Renew this ticket'),
+              ),
+            ]),
+          ),
+        OutlinedButton.icon(
+          onPressed: () => _shareTicket(t),
+          icon: const Icon(Icons.ios_share_rounded),
+          label: const Text('Save or share ticket'),
+        ),
+      ]),
+    );
+  }
+
+  /// With no active ticket, offer to renew the most recent one that ended.
+  List<Widget> _renewExpired(List<SeasonTicket> past) {
+    for (final t in past) {
+      if (t.status == 'expired' && t.canRenew()) {
+        return [
+          const SizedBox(height: 8),
+          OutlinedButton(
+            onPressed: () => _openApply(renewFrom: t),
+            child: Text('Renew ${t.fromStation} → ${t.toStation}'),
+          ),
+        ];
+      }
+    }
+    return const [];
   }
 
   Widget _heading(String text) => Padding(
@@ -169,7 +270,7 @@ class _MyPassTabState extends State<MyPassTab> {
               style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: _navy)),
           const SizedBox(height: 12),
           ElevatedButton(
-            onPressed: _openApply,
+            onPressed: () => _openApply(),
             style: ElevatedButton.styleFrom(
                 backgroundColor: _gold, foregroundColor: _navy),
             child: const Text('Apply for a season ticket'),
@@ -276,6 +377,7 @@ class _MyPassTabState extends State<MyPassTab> {
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.history_rounded, color: _muted),
         title: Text('${t.fromStation} → ${t.toStation}'),
-        subtitle: Text('${t.validFrom} to ${t.validTo} · ${t.status}'),
+        subtitle: Text(
+            '${t.validFrom} to ${t.validTo} · ${t.status}${t.revokedReason != null ? '\nCancelled: ${t.revokedReason}' : ''}'),
       );
 }

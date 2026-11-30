@@ -20,7 +20,11 @@ const _periods = {'weekly': 'Weekly', 'monthly': 'Monthly', 'quarterly': 'Quarte
 /// move is told why they cannot apply.
 class ApplyTicketScreen extends StatefulWidget {
   final TicketApi? api;
-  const ApplyTicketScreen({super.key, this.api});
+
+  /// When set, the form starts filled with this ticket's route, class and
+  /// period and a start date right after it ends (a renewal).
+  final SeasonTicket? renewFrom;
+  const ApplyTicketScreen({super.key, this.api, this.renewFrom});
 
   @override
   State<ApplyTicketScreen> createState() => _ApplyTicketScreenState();
@@ -45,6 +49,14 @@ class _ApplyTicketScreenState extends State<ApplyTicketScreen> {
   @override
   void initState() {
     super.initState();
+    final t = widget.renewFrom;
+    if (t != null) {
+      _fromId = t.fromStationId;
+      _toId = t.toStationId;
+      _class = t.ticketClass;
+      _period = t.period.isEmpty ? null : t.period;
+      _start = t.renewalStart();
+    }
     _loadStations();
   }
 

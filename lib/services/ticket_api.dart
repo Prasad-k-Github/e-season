@@ -112,9 +112,17 @@ class SeasonTicket {
   final String validTo;
   final String status; // active | expired | revoked ...
   final String qrToken;
+  final String fromStationId;
+  final String toStationId;
+  final String period;
+  final String? revokedReason;
 
   const SeasonTicket({
     required this.id,
+    this.fromStationId = '',
+    this.toStationId = '',
+    this.period = '',
+    this.revokedReason,
     required this.fromStation,
     required this.toStation,
     required this.ticketClass,
@@ -133,9 +141,93 @@ class SeasonTicket {
         validTo: '${j['validTo'] ?? ''}',
         status: '${j['status'] ?? ''}',
         qrToken: '${j['qrToken'] ?? ''}',
+        fromStationId: '${j['fromStationId'] ?? ''}',
+        toStationId: '${j['toStationId'] ?? ''}',
+        period: '${j['period'] ?? ''}',
+        revokedReason: j['revokedReason'] as String?,
       );
 
   bool get isActive => status == 'active';
+
+  DateTime? get validToDate => DateTime.tryParse(validTo.length >= 10 ? validTo.substring(0, 10) : validTo);
+
+  /// Whole days left including today; negative once it has ended.
+  int? daysLeft([DateTime? now]) {
+    final end = validToDate;
+    if (end == null) return null;
+    final n = now ?? DateTime.now();
+    return end.difference(DateTime(n.year, n.month, n.day)).inDays + 1;
+  }
+
+  /// Offer renewal from a week before the end, and after it ended.
+  bool canRenew([DateTime? now]) {
+    if (status == 'revoked' || fromStationId.isEmpty) return false;
+    final d = daysLeft(now);
+    return d != null && d <= 7;
+  }
+
+  /// A renewal starts the day after this ticket ends, or today if that has passed.
+  DateTime renewalStart([DateTime? now]) {
+    final n = now ?? DateTime.now();
+    final today = DateTime(n.year, n.month, n.day);
+    final end = validToDate;
+    if (end == null) return today;
+    final next = end.add(const Duration(days: 1));
+    return next.isAfter(today) ? next : today;
+  }
+}
+
+/// One payment, with the number to quote as a receipt.
+class PaymentRecord {
+  final String id;
+  final int amountLkr;
+  final String status; // success | failed | refunded | pending
+  final String? receiptNo;
+  final String? paidAt;
+  final String createdAt;
+  final String fromStation;
+  final String toStation;
+  final String ticketClass;
+  final String period;
+
+  const PaymentRecord({
+    required this.id,
+    required this.amountLkr,
+    required this.status,
+    required this.createdAt,
+    required this.fromStation,
+    required this.toStation,
+    required this.ticketClass,
+    required this.period,
+    this.receiptNo,
+    this.paidAt,
+  });
+
+  factory PaymentRecord.fromJson(Map<String, dynamic> j) => PaymentRecord(
+        id: '${j['id']}',
+        amountLkr: (j['amountLkr'] as num?)?.toInt() ?? 0,
+        status: '${j['status'] ?? ''}',
+        receiptNo: j['receiptNo'] as String?,
+        paidAt: j['paidAt'] as String?,
+        createdAt: '${j['createdAt'] ?? ''}',
+        fromStation: '${j['fromStation'] ?? ''}',
+        toStation: '${j['toStation'] ?? ''}',
+        ticketClass: '${j['ticketClass'] ?? ''}',
+        period: '${j['period'] ?? ''}',
+      );
+
+  String get statusLabel {
+    switch (status) {
+      case 'success':
+        return 'Paid';
+      case 'refunded':
+        return 'Refunded';
+      case 'failed':
+        return 'Declined';
+      default:
+        return 'Pending';
+    }
+  }
 }
 
 class InstitutionInfo {
@@ -352,6 +444,11 @@ class TicketApi {
         body: simulateFailure ? {'simulate': 'fail'} : <String, dynamic>{});
     final map = json is Map<String, dynamic> ? json : const <String, dynamic>{};
     return PayOutcome(map['paid'] == true, map['message'] as String?);
+  }
+
+  Future<List<PaymentRecord>> payments() async {
+    final json = await _call('GET', '/payments');
+    return [for (final p in _list(json)) PaymentRecord.fromJson(p)];
   }
 
   Future<List<SeasonTicket>> tickets() async {

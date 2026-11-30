@@ -10,6 +10,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import 'package:e_season/screens/apply_ticket_screen.dart';
 import 'package:e_season/screens/payments_screen.dart';
+import 'package:e_season/screens/timetable_screen.dart';
 import 'package:e_season/services/ticket_api.dart';
 
 const _navy = Color(0xFF0A2558);
@@ -110,6 +111,11 @@ class _MyPassTabState extends State<MyPassTab> {
     if (changed == true) _load();
   }
 
+  void _openTimetable() => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const TimetableScreen()),
+      );
+
   void _openPayments() => Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => PaymentsScreen(api: _api)),
@@ -184,6 +190,14 @@ class _MyPassTabState extends State<MyPassTab> {
               onPressed: _openPayments,
               icon: const Icon(Icons.receipt_long_rounded),
               label: const Text('Payments and receipts'),
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: _openTimetable,
+              icon: const Icon(Icons.schedule_rounded),
+              label: const Text('Train time table'),
             ),
           ),
           const SizedBox(height: 8),

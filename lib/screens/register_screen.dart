@@ -264,7 +264,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              RegField(controller: _emailCtrl, label: AppStrings.emailLabel, hint: AppStrings.emailHint, icon: Icons.email_outlined, type: TextInputType.emailAddress, validator: ValidationUtils.validateOptionalEmail),
+              RegField(controller: _emailCtrl, label: AppStrings.emailLabel, hint: AppStrings.emailHint, icon: Icons.email_outlined, type: TextInputType.emailAddress, validator: (v) => ValidationUtils.validateEmail(v?.trim())),
               const SizedBox(height: 12),
               RegDropdown(
                 label: AppStrings.languageLabel,

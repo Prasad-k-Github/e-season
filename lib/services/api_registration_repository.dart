@@ -16,7 +16,8 @@ import 'package:e_season/utils/app_strings.dart';
 ///
 ///   Institutions:  GET  /api/institutions                      -> [{id, name}]
 ///   Send code:     POST /api/auth/otp/request  { phone }       -> { devCode? }
-///   Verify code:   POST /api/auth/otp/verify   { phone, code } -> { registrationToken }
+///   Verify code:   POST /api/auth/otp/verify   { phone, code } -> { registrationToken }   (older, phone first)
+///   E-mail code:   POST /api/auth/email/request { email }; POST /api/auth/email/verify { email, code } -> { registrationToken }
 ///   Register:      POST /api/register  (multipart, Bearer registrationToken)
 ///                  fields + files photo, nicFront, nicBack     -> { referenceNumber, ... }
 ///
@@ -104,6 +105,46 @@ class ApiRegistrationRepository implements RegistrationRepository {
         // The number already has an account, so there is nothing to register.
         return const OtpResult.failure(AppStrings.phoneAlreadyRegistered);
       }
+      return OtpResult.success(token: token);
+    } on _ApiException catch (e) {
+      return OtpResult.failure(e.message);
+    } on SocketException {
+      return OtpResult.failure(_unreachable);
+    } on TimeoutException {
+      return OtpResult.failure(_unreachable);
+    } on http.ClientException {
+      return OtpResult.failure(_unreachable);
+    }
+  }
+
+  // ── E-mail verification ───────────────────────────────────────────
+
+  @override
+  Future<OtpResult> sendEmailCode(String email) async {
+    try {
+      final json = await _postJson('/auth/email/request', {'email': email});
+      final devCode = json['devCode'];
+      return OtpResult.success(devCode: devCode is String ? devCode : null);
+    } on _ApiException catch (e) {
+      // A code was sent a moment ago and is still valid; waiting is enough.
+      if (e.code == 'email_cooldown') return const OtpResult.success();
+      return OtpResult.failure(e.message);
+    } on SocketException {
+      return OtpResult.failure(_unreachable);
+    } on TimeoutException {
+      return OtpResult.failure(_unreachable);
+    } on http.ClientException {
+      return OtpResult.failure(_unreachable);
+    }
+  }
+
+  @override
+  Future<OtpResult> verifyEmailCode(String email, String code) async {
+    try {
+      final json =
+          await _postJson('/auth/email/verify', {'email': email, 'code': code});
+      final token = json['registrationToken'];
+      if (token is! String) return const OtpResult.failure(AppStrings.submitFailed);
       return OtpResult.success(token: token);
     } on _ApiException catch (e) {
       return OtpResult.failure(e.message);

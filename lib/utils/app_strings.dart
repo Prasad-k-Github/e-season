@@ -32,7 +32,7 @@ class AppStrings {
   static const nicHint           = 'e.g. 972430039V or 199724300390';
   static const dateOfBirthLabel  = 'Date of birth (optional)';
   static const dateOfBirthHint   = 'Tap to select';
-  static const emailLabel        = 'Email (optional)';
+  static const emailLabel        = 'Email';
   static const emailHint         = 'e.g. kasun@gmail.com';
   static const languageLabel     = 'Preferred language';
   static const languageHint      = 'Select language';
@@ -93,8 +93,8 @@ class AppStrings {
   static const submitHint =
       'Complete the password fields and accept the consent to continue.';
 
-  // ── Mobile number verification ────────────────────────────────────
-  static const otpTitle          = 'Verify your mobile number';
+  // ── E-mail verification ───────────────────────────────────────────
+  static const otpTitle          = 'Verify your e-mail';
   static const otpSentTo         = 'We sent a 6-digit code to';
   static const otpVerify         = 'Verify';
   static const otpResend         = 'Resend code';
@@ -103,17 +103,21 @@ class AppStrings {
   static const otpSendFailed     = 'Could not send the code.';
   static const otpResent         = 'A new code has been sent';
   static const otpInstruction =
-      'Enter the 6-digit code we sent you. Your registration is submitted '
-      'only after your number is verified.';
+      'Enter the 6-digit code we e-mailed you (check your spam folder too). '
+      'Your registration is submitted only after your e-mail is verified.';
   static const otpSending        = 'Sending code…';
   static const otpDemoCode       = 'Demo mode: your code is {code}';
   static const changePhone       = 'Use a different number';
+  static const changeEmail       = 'Use a different e-mail';
   static const otpIncorrect      = 'That code is incorrect. Please try again.';
   static const phoneAlreadyRegistered =
       'An account with this mobile number already exists. Please log in.';
   static const verificationExpired =
-      'Your mobile verification has expired. Please verify your number again.';
+      'Your e-mail verification has expired. Please verify your e-mail again.';
   static const phoneVerifiedTitle = 'Mobile number verified';
+  static const emailVerifiedTitle = 'E-mail verified';
+  static const emailVerifiedMessage =
+      'Your e-mail is verified. Continue to finish your registration.';
   static const phoneVerifiedMessage =
       'Your number is verified. Submit your registration to finish.';
   static const submitRegistration = 'Submit registration';
@@ -141,10 +145,10 @@ class AppStrings {
   static const dashComingSoon    = 'Coming soon';
 
   // ── Login ─────────────────────────────────────────────────────────
-  static const loginPhoneHint    = 'Mobile number';
+  static const loginPhoneHint    = 'E-mail or mobile number';
   static const loginPasswordHint = 'Password';
   static const loginPasswordRequired = 'Enter your password';
-  static const loginIncorrect    = 'Incorrect phone number or password';
+  static const loginIncorrect    = 'Incorrect e-mail, phone number or password';
   static const loginFailed       = 'Could not sign in. Please try again.';
   static const loginAwaitingVerification =
       'Signed in. Your account is still waiting to be verified, so you cannot '

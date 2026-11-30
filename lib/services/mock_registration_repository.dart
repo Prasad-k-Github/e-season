@@ -35,6 +35,20 @@ class MockRegistrationRepository implements RegistrationRepository {
   }
 
   @override
+  Future<OtpResult> sendEmailCode(String email) async {
+    await Future.delayed(delay);
+    return const OtpResult.success(devCode: demoOtp);
+  }
+
+  @override
+  Future<OtpResult> verifyEmailCode(String email, String code) async {
+    await Future.delayed(delay);
+    return code == demoOtp
+        ? const OtpResult.success(token: demoToken)
+        : const OtpResult.failure(AppStrings.otpIncorrect);
+  }
+
+  @override
   Future<RegistrationResult> register(RegistrationData data) async {
     await Future.delayed(delay);
     if (data.registrationToken != demoToken) {

@@ -164,7 +164,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
     final custom = !_isToday && !_isTomorrow;
     final customLabel = '${_days[_date.weekday - 1]}, ${_date.day} ${_months[_date.month - 1]}';
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 22, 20, 56),
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
       decoration: const BoxDecoration(
         gradient: AppColors.heroGradient,
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
@@ -409,11 +409,9 @@ class _TimetableScreenState extends State<TimetableScreen> {
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
-        Stack(children: [
-          _hero(),
-          // the search card overlaps the bottom of the banner
-          Padding(padding: const EdgeInsets.only(top: 112), child: _searchCard()),
-        ]),
+        _hero(),
+        const SizedBox(height: 16),
+        _searchCard(),
         if (_result != null)
           _results()
         else if (!_searching)

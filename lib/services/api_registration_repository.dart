@@ -30,6 +30,7 @@ class ApiRegistrationRepository implements RegistrationRepository {
 
   /// Uploading three photos over a slow mobile connection takes a while.
   static const _uploadTimeout = Duration(seconds: 90);
+  static const _emailTimeout = Duration(seconds: 45);
 
   final String baseUrl;
   final http.Client _client;
@@ -122,7 +123,9 @@ class ApiRegistrationRepository implements RegistrationRepository {
   @override
   Future<OtpResult> sendEmailCode(String email) async {
     try {
-      final json = await _postJson('/auth/email/request', {'email': email});
+      // Sending a real e-mail through SMTP can take a while, so wait longer than usual.
+      final json = await _postJson('/auth/email/request', {'email': email},
+          timeout: _emailTimeout);
       final devCode = json['devCode'];
       return OtpResult.success(devCode: devCode is String ? devCode : null);
     } on _ApiException catch (e) {
@@ -250,7 +253,8 @@ class ApiRegistrationRepository implements RegistrationRepository {
 
   /// POSTs [body] as JSON and returns the response object.
   Future<Map<String, dynamic>> _postJson(
-      String path, Map<String, dynamic> body) async {
+      String path, Map<String, dynamic> body,
+      {Duration? timeout}) async {
     final response = await _client
         .post(
           _uri(path),
@@ -260,7 +264,7 @@ class ApiRegistrationRepository implements RegistrationRepository {
           },
           body: jsonEncode(body),
         )
-        .timeout(_timeout);
+        .timeout(timeout ?? _timeout);
 
     final json = decodeJson(response.body);
     if (response.statusCode >= 200 && response.statusCode < 300) {

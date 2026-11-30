@@ -19,7 +19,19 @@ String apiBaseUrlFromEnv() {
   } catch (_) {
     // dotenv not loaded (e.g. in tests)
   }
-  return (url == null || url.isEmpty) ? defaultApiBaseUrl : url;
+  return normalizeBaseUrl(url);
+}
+
+/// Cleans up what was typed in `.env`: trims spaces, adds `http://` when the
+/// scheme is missing, and removes a trailing `/` or `/api` (the clients add
+/// `/api/...` themselves). Empty falls back to [defaultApiBaseUrl].
+String normalizeBaseUrl(String? raw) {
+  var url = (raw ?? '').trim();
+  if (url.isEmpty) return defaultApiBaseUrl;
+  if (!RegExp(r'^https?://', caseSensitive: false).hasMatch(url)) url = 'http://$url';
+  url = url.replaceAll(RegExp(r'/+$'), '');
+  if (url.toLowerCase().endsWith('/api')) url = url.substring(0, url.length - 4);
+  return url.replaceAll(RegExp(r'/+$'), '');
 }
 
 /// True when `.env` says `USE_MOCK_API=true` (work offline with fake data).

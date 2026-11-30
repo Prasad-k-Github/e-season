@@ -277,7 +277,8 @@ class TicketApi {
       }
       final err = readApiError(json);
       throw TicketApiException(err.message,
-          code: err.code, unauthorized: r.statusCode == 401);
+          code: err.code,
+          unauthorized: r.statusCode == 401 || err.code == 'account_disabled');
     } on SocketException {
       throw TicketApiException('${AppStrings.serverUnreachable} ($baseUrl)');
     } on TimeoutException {

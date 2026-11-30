@@ -17,6 +17,14 @@ Future<void> _pump(WidgetTester tester, ProfileRepository repo,
   await tester.pumpAndSettle();
 }
 
+class _DisabledRepo implements ProfileRepository {
+  const _DisabledRepo();
+  @override
+  Future<ProfileResult> fetch(String token) async => const ProfileResult.failure(
+      'This account was switched off. Fake documents',
+      sessionExpired: true);
+}
+
 void main() {
   testWidgets('verified passenger sees their name and the apply action', (tester) async {
     await _pump(tester, const MockProfileRepository());
@@ -47,5 +55,11 @@ void main() {
   testWidgets('no session goes back to login', (tester) async {
     await _pump(tester, const MockProfileRepository(), token: null);
     expect(find.text('LOGIN PAGE'), findsOneWidget);
+  });
+
+  testWidgets('a switched-off account goes to login and shows the reason', (tester) async {
+    await _pump(tester, const _DisabledRepo());
+    expect(find.text('LOGIN PAGE'), findsOneWidget);
+    expect(find.text('This account was switched off. Fake documents'), findsOneWidget);
   });
 }

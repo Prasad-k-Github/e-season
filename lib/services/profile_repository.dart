@@ -56,7 +56,12 @@ class ApiProfileRepository implements ProfileRepository {
         return const ProfileResult.failure(AppStrings.sessionExpired,
             sessionExpired: true);
       }
-      return ProfileResult.failure(readApiError(json).message);
+      final err = readApiError(json);
+      // An admin switched this account off: sign out and say why.
+      if (response.statusCode == 403 && err.code == 'account_disabled') {
+        return ProfileResult.failure(err.message, sessionExpired: true);
+      }
+      return ProfileResult.failure(err.message);
     } on SocketException {
       return const ProfileResult.failure(AppStrings.serverUnreachable);
     } on TimeoutException {

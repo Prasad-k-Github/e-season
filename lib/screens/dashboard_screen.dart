@@ -129,7 +129,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (_idx == 1) {
       return MyPassTab(
         key: ValueKey('my-pass-$_passRefresh'),
-        onUnauthorized: () => _logout(message: AppStrings.sessionExpired),
+        onUnauthorized: (m) => _logout(
+            message: m.isEmpty || m == 'Please sign in again.' ? AppStrings.sessionExpired : m),
       );
     }
     return const _Message(

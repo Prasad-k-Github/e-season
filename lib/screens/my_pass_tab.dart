@@ -16,7 +16,8 @@ const _red = Color(0xFFD64545);
 /// passenger's applications and past tickets.
 class MyPassTab extends StatefulWidget {
   final TicketApi? api;
-  final VoidCallback? onUnauthorized;
+  /// Called when the session is no longer valid; [message] says why.
+  final void Function(String message)? onUnauthorized;
   const MyPassTab({super.key, this.api, this.onUnauthorized});
 
   @override
@@ -54,7 +55,7 @@ class _MyPassTabState extends State<MyPassTab> {
       });
     } on TicketApiException catch (e) {
       if (!mounted) return;
-      if (e.unauthorized) widget.onUnauthorized?.call();
+      if (e.unauthorized) widget.onUnauthorized?.call(e.message);
       setState(() {
         _error = e.message;
         _loading = false;

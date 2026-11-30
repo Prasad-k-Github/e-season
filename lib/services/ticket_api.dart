@@ -638,6 +638,50 @@ class TicketApi {
     return [for (final n in _list(items)) AppNotification.fromJson(n)];
   }
 
+  /// Live notifications: keeps one connection open and emits each new notification the
+  /// moment the server writes it. The stream ends (or errors) when the connection drops;
+  /// the caller reconnects.
+  Stream<AppNotification> notificationStream() async* {
+    final token = await _session.readToken();
+    if (token == null) {
+      throw const TicketApiException('Please sign in again.', unauthorized: true);
+    }
+    final req = http.Request('GET', Uri.parse('$baseUrl/api/me/stream'))
+      ..headers['Accept'] = 'text/event-stream'
+      ..headers['Authorization'] = 'Bearer $token';
+    final res = await _client.send(req);
+    if (res.statusCode == 401) {
+      throw const TicketApiException('Please sign in again.', unauthorized: true);
+    }
+    if (res.statusCode != 200) {
+      throw TicketApiException('Live updates are not available (${res.statusCode}).');
+    }
+    String event = 'message';
+    final data = StringBuffer();
+    await for (final line in res.stream.transform(utf8.decoder).transform(const LineSplitter())) {
+      if (line.isEmpty) {
+        if (event == 'notification' && data.isNotEmpty) {
+          try {
+            final j = jsonDecode(data.toString());
+            if (j is Map<String, dynamic>) {
+              yield AppNotification('${j['id']}', '${j['title'] ?? ''}', '${j['body'] ?? ''}', false,
+                  '${j['createdAt'] ?? ''}');
+            }
+          } catch (_) {
+            // ignore a broken event
+          }
+        }
+        event = 'message';
+        data.clear();
+      } else if (line.startsWith('event:')) {
+        event = line.substring(6).trim();
+      } else if (line.startsWith('data:')) {
+        if (data.isNotEmpty) data.write('\n');
+        data.write(line.substring(5).trimLeft());
+      }
+    }
+  }
+
   Future<void> markNotificationsRead() async {
     await _call('POST', '/notifications/read');
   }

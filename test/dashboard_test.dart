@@ -20,6 +20,7 @@ Future<void> _pump(WidgetTester tester, ProfileRepository repo,
       '/apply-season': (_) => const Scaffold(body: Text('APPLY PAGE')),
     },
     home: DashboardScreen(
+      live: false,
       repo: repo,
       session: MemorySessionStore()..token = token,
       timetableApi: TicketApi(

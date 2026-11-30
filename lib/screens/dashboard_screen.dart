@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:e_season/utils/app_theme.dart';
 import 'package:e_season/widgets/home_feed.dart';
@@ -34,7 +36,12 @@ class DashboardScreen extends StatefulWidget {
 
   /// Replaced in tests so the Schedule tab needs no server.
   final TicketApi? timetableApi;
-  const DashboardScreen({super.key, this.repo, this.session, this.timetableApi});
+
+  /// Live notifications. Tests turn this off (or give [liveApi] a fake connection).
+  final bool live;
+  final TicketApi? liveApi;
+  const DashboardScreen(
+      {super.key, this.repo, this.session, this.timetableApi, this.live = true, this.liveApi});
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -49,6 +56,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool _loading = true;
   String? _error;
   PassengerProfile? _profile;
+  int _unread = 0;
+  bool _liveStarted = false;
+  bool _disposed = false;
+  StreamSubscription<AppNotification>? _liveSub;
+  Timer? _liveRetry;
+  late final TicketApi _liveApi = widget.liveApi ?? TicketApi.fromEnv();
 
   @override
   void initState() {
@@ -56,11 +69,79 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  @override
+  void dispose() {
+    _disposed = true;
+    _liveSub?.cancel();
+    _liveRetry?.cancel();
+    super.dispose();
+  }
+
+  /// Opens the live connection once the passenger is signed in; reconnects a few seconds
+  /// after it drops (phone sleeping, server restarting, weak signal).
+  Future<void> _startLive() async {
+    if (!widget.live || _liveStarted) return;
+    _liveStarted = true;
+    _refreshUnread();
+    _connectLive();
+  }
+
+  Future<void> _refreshUnread() async {
+    try {
+      final list = await _liveApi.notifications();
+      if (mounted) setState(() => _unread = list.where((n) => !n.read).length);
+    } catch (_) {}
+  }
+
+  void _connectLive() {
+    if (_disposed) return;
+    _liveSub?.cancel();
+    void again() {
+      if (_disposed) return;
+      _liveRetry?.cancel();
+      _liveRetry = Timer(const Duration(seconds: 5), _connectLive);
+    }
+
+    _liveSub = _liveApi.notificationStream().listen(_onLive, onError: (Object e) {
+      if (e is TicketApiException && e.unauthorized) return; // signed out: stop trying
+      again();
+    }, onDone: again, cancelOnError: true);
+  }
+
+  void _onLive(AppNotification n) {
+    if (!mounted) return;
+    setState(() => _unread++);
+    _load(silent: true); // the account may have changed (verified, photo, ticket...)
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(SnackBar(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: _kNavy,
+      duration: const Duration(seconds: 6),
+      content: Row(children: [
+        const Icon(Icons.notifications_active_rounded, color: _kGold, size: 20),
+        const SizedBox(width: 10),
+        Expanded(
+            child: Text(n.title,
+                maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white))),
+      ]),
+      action: SnackBarAction(label: 'View', textColor: _kGold, onPressed: _openNotifications),
+    ));
+  }
+
+  Future<void> _openNotifications() async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+    if (mounted) setState(() => _unread = 0); // opening the screen marks them read
+    _refreshUnread();
+  }
+
+  Future<void> _load({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     String? token;
     try {
       token = await _session.readToken();
@@ -77,11 +158,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
       await _logout(message: result.errorMessage);
       return;
     }
+    if (silent && result.profile == null) return; // keep what is on screen
     setState(() {
       _loading = false;
       _profile = result.profile;
       _error = result.profile == null ? result.errorMessage : null;
     });
+    if (result.profile != null) _startLive();
   }
 
   void _goToLogin() {
@@ -111,8 +194,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
               photoApi: widget.timetableApi,
               onBell: profile == null
                   ? null
-                  : () => Navigator.push(context,
-                      MaterialPageRoute(builder: (_) => const NotificationsScreen()))),
+                  : _openNotifications,
+              unread: _unread),
           Expanded(child: _body(profile)),
         ]),
       ),
@@ -320,7 +403,8 @@ class _Header extends StatelessWidget {
   final PassengerProfile? profile;
   final VoidCallback? onBell;
   final TicketApi? photoApi;
-  const _Header({required this.profile, this.onBell, this.photoApi});
+  final int unread;
+  const _Header({required this.profile, this.onBell, this.photoApi, this.unread = 0});
 
   @override
   Widget build(BuildContext context) {
@@ -353,7 +437,15 @@ class _Header extends StatelessWidget {
           IconButton(
             tooltip: 'Notifications',
             onPressed: onBell,
-            icon: const Icon(Icons.notifications_none_rounded, color: Colors.white),
+            icon: Badge(
+              isLabelVisible: unread > 0,
+              label: Text(unread > 9 ? '9+' : '$unread'),
+              backgroundColor: _kGold,
+              textColor: _kNavy,
+              child: Icon(
+                  unread > 0 ? Icons.notifications_active_rounded : Icons.notifications_none_rounded,
+                  color: Colors.white),
+            ),
           ),
       ]),
     );

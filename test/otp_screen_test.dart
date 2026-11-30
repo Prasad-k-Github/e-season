@@ -26,15 +26,15 @@ class _FakeRepo extends MockRegistrationRepository {
   _FakeRepo() : super(delay: Duration.zero);
 
   @override
-  Future<OtpResult> sendPhoneCode(String phone) {
+  Future<OtpResult> sendEmailCode(String email) {
     sendCalls++;
-    return sendResult != null ? Future.value(sendResult) : super.sendPhoneCode(phone);
+    return sendResult != null ? Future.value(sendResult) : super.sendEmailCode(email);
   }
 
   @override
-  Future<OtpResult> verifyPhoneCode(String phone, String code) {
+  Future<OtpResult> verifyEmailCode(String email, String code) {
     verifyCalls++;
-    return super.verifyPhoneCode(phone, code);
+    return super.verifyEmailCode(email, code);
   }
 
   @override
@@ -98,7 +98,7 @@ void main() {
       expect(repo.sendCalls, 1);
       expect(repo.registerCalls, 0, reason: 'nothing is registered before the code');
       expect(find.byType(TextField), findsOneWidget);
-      expect(find.textContaining('07******67'), findsOneWidget);
+      expect(find.textContaining('ka***@gmail.com'), findsOneWidget);
       expect(find.textContaining('Resend code in'), findsOneWidget);
     });
 
@@ -149,7 +149,7 @@ void main() {
 
       expect(repo.verifyCalls, 1);
       expect(repo.registerCalls, 0, reason: 'nothing is registered yet');
-      expect(flow.draft.isPhoneVerified, isTrue);
+      expect(flow.draft.isEmailVerified, isTrue);
       expect(flow.draft.registrationToken, MockRegistrationRepository.demoToken);
       expect(find.byType(RegisterPhotoScreen), findsOneWidget);
     });
@@ -193,7 +193,7 @@ void main() {
       final repo = _FakeRepo();
       final draft = _draft()
         ..registrationToken = MockRegistrationRepository.demoToken
-        ..verifiedPhone = '+94771234567';
+        ..verifiedEmail = 'kasun@gmail.com';
       await _pump(tester, OTPVerificationScreen(flow: _flow(repo, draft: draft)));
 
       expect(repo.sendCalls, 0);
@@ -232,7 +232,7 @@ void main() {
 
     RegistrationDraft verified() => _draft()
       ..registrationToken = MockRegistrationRepository.demoToken
-      ..verifiedPhone = '+94771234567';
+      ..verifiedEmail = 'kasun@gmail.com';
 
     testWidgets('submitting registers everything once and clears the secrets',
         (tester) async {

@@ -16,7 +16,8 @@ import 'package:e_season/utils/app_strings.dart';
 ///
 ///   Institutions:  GET  /api/institutions                      -> [{id, name}]
 ///   Send code:     POST /api/auth/otp/request  { phone }       -> { devCode? }
-///   Verify code:   POST /api/auth/otp/verify   { phone, code } -> { registrationToken }
+///   Verify code:   POST /api/auth/otp/verify   { phone, code } -> { registrationToken }   (older, phone first)
+///   E-mail code:   POST /api/auth/email/request { email }; POST /api/auth/email/verify { email, code } -> { registrationToken }
 ///   Register:      POST /api/register  (multipart, Bearer registrationToken)
 ///                  fields + files photo, nicFront, nicBack     -> { referenceNumber, ... }
 ///
@@ -29,6 +30,7 @@ class ApiRegistrationRepository implements RegistrationRepository {
 
   /// Uploading three photos over a slow mobile connection takes a while.
   static const _uploadTimeout = Duration(seconds: 90);
+  static const _emailTimeout = Duration(seconds: 45);
 
   final String baseUrl;
   final http.Client _client;
@@ -116,6 +118,48 @@ class ApiRegistrationRepository implements RegistrationRepository {
     }
   }
 
+  // ── E-mail verification ───────────────────────────────────────────
+
+  @override
+  Future<OtpResult> sendEmailCode(String email) async {
+    try {
+      // Sending a real e-mail through SMTP can take a while, so wait longer than usual.
+      final json = await _postJson('/auth/email/request', {'email': email},
+          timeout: _emailTimeout);
+      final devCode = json['devCode'];
+      return OtpResult.success(devCode: devCode is String ? devCode : null);
+    } on _ApiException catch (e) {
+      // A code was sent a moment ago and is still valid; waiting is enough.
+      if (e.code == 'email_cooldown') return const OtpResult.success();
+      return OtpResult.failure(e.message);
+    } on SocketException {
+      return OtpResult.failure(_unreachable);
+    } on TimeoutException {
+      return OtpResult.failure(_unreachable);
+    } on http.ClientException {
+      return OtpResult.failure(_unreachable);
+    }
+  }
+
+  @override
+  Future<OtpResult> verifyEmailCode(String email, String code) async {
+    try {
+      final json =
+          await _postJson('/auth/email/verify', {'email': email, 'code': code});
+      final token = json['registrationToken'];
+      if (token is! String) return const OtpResult.failure(AppStrings.submitFailed);
+      return OtpResult.success(token: token);
+    } on _ApiException catch (e) {
+      return OtpResult.failure(e.message);
+    } on SocketException {
+      return OtpResult.failure(_unreachable);
+    } on TimeoutException {
+      return OtpResult.failure(_unreachable);
+    } on http.ClientException {
+      return OtpResult.failure(_unreachable);
+    }
+  }
+
   // ── Registration ──────────────────────────────────────────────────
 
   @override
@@ -167,6 +211,7 @@ class ApiRegistrationRepository implements RegistrationRepository {
     final fields = <String, String>{
       'passengerType':     government ? 'government' : 'private',
       'password':          data.password,
+      'phone':             data.phone,
       'fullName':          data.fullName,
       'nic':               data.nic,
       'address':           data.address,
@@ -209,7 +254,8 @@ class ApiRegistrationRepository implements RegistrationRepository {
 
   /// POSTs [body] as JSON and returns the response object.
   Future<Map<String, dynamic>> _postJson(
-      String path, Map<String, dynamic> body) async {
+      String path, Map<String, dynamic> body,
+      {Duration? timeout}) async {
     final response = await _client
         .post(
           _uri(path),
@@ -219,7 +265,7 @@ class ApiRegistrationRepository implements RegistrationRepository {
           },
           body: jsonEncode(body),
         )
-        .timeout(_timeout);
+        .timeout(timeout ?? _timeout);
 
     final json = decodeJson(response.body);
     if (response.statusCode >= 200 && response.statusCode < 300) {

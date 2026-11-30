@@ -111,6 +111,7 @@ void main() {
       expect(request.fields, {
         'passengerType':     'private',
         'password':          'Passw0rd#123',
+        'phone':             '0771234567',
         'fullName':          'Nimal Perera',
         'nic':               '199012345678',
         'address':           '12 Galle Road, Colombo',
@@ -120,8 +121,6 @@ void main() {
         'consent':           'true',
         'employerName':      'ABC Pvt Ltd',
       });
-      expect(request.fields.containsKey('phone'), isFalse,
-          reason: 'the server takes the number from the verified code');
     });
 
     test('the three images go as files with their real types', () async {
@@ -393,6 +392,58 @@ void main() {
             })),
       );
       expect(repo.fetchInstitutions(), throwsA(anything));
+    });
+  });
+
+  group('e-mail verification', () {
+    test('sendEmailCode posts the address and passes on the demo code', () async {
+      http.Request? seen;
+      final repo = ApiRegistrationRepository(
+        baseUrl: _base,
+        client: MockClient((req) async {
+          seen = req;
+          return _json(200, {'expiresInSeconds': 600, 'devCode': '482913'});
+        }),
+      );
+
+      final result = await repo.sendEmailCode('nimal@example.com');
+
+      expect(result.success, isTrue);
+      expect(result.devCode, '482913');
+      expect(seen!.url.toString(), '$_base/api/auth/email/request');
+      expect(jsonDecode(seen!.body), {'email': 'nimal@example.com'});
+    });
+
+    test('verifyEmailCode returns the registration token', () async {
+      http.Request? seen;
+      final repo = ApiRegistrationRepository(
+        baseUrl: _base,
+        client: MockClient((req) async {
+          seen = req;
+          return _json(200, {'email': 'nimal@example.com', 'registrationToken': 'reg-token'});
+        }),
+      );
+
+      final result = await repo.verifyEmailCode('nimal@example.com', '123456');
+
+      expect(result.success, isTrue);
+      expect(result.token, 'reg-token');
+      expect(seen!.url.toString(), '$_base/api/auth/email/verify');
+      expect(jsonDecode(seen!.body), {'email': 'nimal@example.com', 'code': '123456'});
+    });
+
+    test('a wrong code is reported with the server message', () async {
+      final repo = ApiRegistrationRepository(
+        baseUrl: _base,
+        client: MockClient((req) async => _json(400, {
+              'error': {'code': 'email_code_incorrect', 'message': 'Incorrect code'}
+            })),
+      );
+
+      final result = await repo.verifyEmailCode('nimal@example.com', '000000');
+
+      expect(result.success, isFalse);
+      expect(result.errorMessage, 'Incorrect code');
     });
   });
 }

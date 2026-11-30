@@ -17,9 +17,20 @@ String maskPhone(String phone) {
   return '${t.substring(0, 2)}${'*' * (t.length - 4)}${t.substring(t.length - 2)}';
 }
 
-/// Second step, right after the details page. Texts a 6-digit code to the
-/// mobile number from the details page and checks it; the server answers with
-/// proof of verification, which the last page sends with the registration.
+/// kasun@example.com -> ka***@example.com
+String maskEmail(String email) {
+  final t = email.trim();
+  final at = t.indexOf('@');
+  if (at <= 2) return t;
+  return '${t.substring(0, 2)}${'*' * (at - 2)}${t.substring(at)}';
+}
+
+/// Second step, right after the details page. E-mails a 6-digit code to the
+/// address from the details page and checks it; the server answers with proof
+/// of verification, which the last page sends with the registration. The
+/// mobile number is not verified.
+///
+/// (The class keeps its old name because the flow and its tests refer to it.)
 ///
 /// Normally it moves on to the photo page. With [popWhenVerified] (used when
 /// the server stopped accepting the earlier proof) it pops with `true` instead.
@@ -52,19 +63,18 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
   String? _devCode;
 
   RegistrationFlow get _flow => widget.flow;
-  String get _phone =>
-      ValidationUtils.normalizePhone(_flow.draft.phone) ?? _flow.draft.phone.trim();
+  String get _email => _flow.draft.email.trim().toLowerCase();
   String get _code => _codeCtrl.text;
 
-  /// The number was already verified earlier (for example the user came back to
+  /// The address was already verified earlier (for example the user came back to
   /// this page from a later one), so no new code is needed.
-  bool get _verified => _flow.draft.isPhoneVerified;
+  bool get _verified => _flow.draft.isEmailVerified;
 
   @override
   void initState() {
     super.initState();
     if (!_verified) {
-      _flow.draft.clearPhoneVerification(); // proof for a different number
+      _flow.draft.clearPhoneVerification(); // proof for a different address
       _sending = true;
       unawaited(_sendCode(initial: true));
     }
@@ -104,7 +114,7 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
     String? failure;
     String? devCode;
     try {
-      final result = await _flow.repo.sendPhoneCode(_phone);
+      final result = await _flow.repo.sendEmailCode(_email);
       devCode = result.devCode;
       if (!result.success) failure = result.errorMessage ?? AppStrings.otpSendFailed;
     } catch (_) {
@@ -143,7 +153,7 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
     });
     OtpResult? result;
     try {
-      result = await _flow.repo.verifyPhoneCode(_phone, _code);
+      result = await _flow.repo.verifyEmailCode(_email, _code);
     } catch (_) {
       result = null;
     }
@@ -161,7 +171,7 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
     }
     _flow.draft
       ..registrationToken = token
-      ..verifiedPhone = ValidationUtils.normalizePhone(_phone);
+      ..verifiedEmail = _email;
     setState(() => _verifying = false);
     _next();
   }
@@ -178,10 +188,10 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
   Widget build(BuildContext context) {
     final verified = _verified;
     return RegistrationScaffold(
-      title: verified ? AppStrings.phoneVerifiedTitle : AppStrings.otpTitle,
+      title: verified ? AppStrings.emailVerifiedTitle : AppStrings.otpTitle,
       step: widget.popWhenVerified ? null : _flow.numberOf(RegStep.verify),
       totalSteps: widget.popWhenVerified ? null : _flow.total,
-      subtitle: '${AppStrings.otpSentTo} ${maskPhone(_flow.draft.phone.trim())}',
+      subtitle: '${AppStrings.otpSentTo} ${maskEmail(_flow.draft.email)}',
       child: Column(children: [
         RegCard(child: verified ? _verifiedBody() : _codeBody()),
         const SizedBox(height: 20),
@@ -213,7 +223,7 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
         ],
         TextButton(
             onPressed: () => Navigator.popUntil(context, (r) => r.isFirst),
-            child: Text(AppStrings.changePhone,
+            child: Text(AppStrings.changeEmail,
                 style: GoogleFonts.inter(fontSize: 12, color: RegColors.muted)),
           ),
       ]),
@@ -231,7 +241,7 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
         child: const Icon(Icons.check_rounded, color: RegColors.green, size: 36),
       ),
       const SizedBox(height: 14),
-      Text(AppStrings.phoneVerifiedMessage,
+      Text(AppStrings.emailVerifiedMessage,
           textAlign: TextAlign.center,
           style: GoogleFonts.inter(fontSize: 13, color: RegColors.muted)),
     ]);

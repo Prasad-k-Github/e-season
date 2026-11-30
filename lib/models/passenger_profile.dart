@@ -12,6 +12,15 @@ class PassengerProfile {
   final String verificationStatus;
   final String? rejectionReason;
 
+  /// `government` or `private` (government passengers have employment details).
+  final String? passengerType;
+  final String? institution;
+  final String? designation;
+  final String? employeeNo;
+
+  /// `active` or `removed` (the institution says the person left).
+  final String? employmentStatus;
+
   const PassengerProfile({
     required this.fullName,
     required this.verificationStatus,
@@ -19,10 +28,17 @@ class PassengerProfile {
     this.email,
     this.referenceNumber,
     this.rejectionReason,
+    this.passengerType,
+    this.institution,
+    this.designation,
+    this.employeeNo,
+    this.employmentStatus,
   });
 
   bool get isVerified => verificationStatus == 'verified';
   bool get isRejected => verificationStatus == 'rejected';
+  bool get isGovernment => passengerType == 'government';
+  bool get employmentRemoved => employmentStatus == 'removed';
 
   String get firstName => fullName.trim().split(RegExp(r'\s+')).first;
   String get initial =>
@@ -41,6 +57,11 @@ class PassengerProfile {
       email: text('email'),
       referenceNumber: text('referenceNumber'),
       rejectionReason: text('rejectionReason') ?? text('rejectReason'),
+      passengerType: text('passengerType'),
+      institution: text('institution'),
+      designation: text('designation'),
+      employeeNo: text('employeeNo'),
+      employmentStatus: text('employmentStatus'),
     );
   }
 }

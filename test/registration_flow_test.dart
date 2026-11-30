@@ -193,6 +193,20 @@ void main() {
       expect(draft.isPhoneVerified, isFalse);
     });
 
+    test('the e-mail proof only counts for the address it was issued for', () {
+      final draft = filled() // email: kasun@gmail.com
+        ..registrationToken = 't'
+        ..verifiedEmail = 'kasun@gmail.com';
+      expect(draft.isEmailVerified, isTrue);
+      draft.email = ' Kasun@Gmail.com '; // same address, different formatting
+      expect(draft.isEmailVerified, isTrue);
+      draft.email = 'other@gmail.com';
+      expect(draft.isEmailVerified, isFalse);
+      draft.email = 'kasun@gmail.com';
+      draft.clearPhoneVerification();
+      expect(draft.isEmailVerified, isFalse);
+    });
+
     test('save stores the draft and the completed step, finish wipes it', () async {
       final store = MemoryDraftStore();
       final flow = RegistrationFlow(

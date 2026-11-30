@@ -90,8 +90,8 @@ class RegistrationFlow {
   /// through the earlier pages with their values already filled in.
   void resume(BuildContext context, RegStep lastCompleted) {
     // The verification proof is memory only, so past the details page the
-    // passenger has to verify the number again before going on.
-    final from = draft.isPhoneVerified || lastCompleted == RegStep.details
+    // passenger has to verify the e-mail address again before going on.
+    final from = draft.isEmailVerified || lastCompleted == RegStep.details
         ? lastCompleted
         : RegStep.details;
     final target = steps.indexOf(from) + 1;

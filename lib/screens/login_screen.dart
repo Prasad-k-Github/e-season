@@ -352,11 +352,17 @@ class _LoginScreenState extends State<LoginScreen>
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         TextFormField(
           controller: _phoneCtrl,
-          keyboardType: TextInputType.phone,
+          keyboardType: TextInputType.emailAddress,
           enabled: !_loggingIn,
-          decoration: _fieldDec(AppStrings.loginPhoneHint, Icons.phone_outlined),
+          decoration: _fieldDec(AppStrings.loginPhoneHint, Icons.person_outline),
           style: GoogleFonts.inter(fontSize: 14, color: _kDeepViolet),
-          validator: ValidationUtils.validatePhone,
+          // The server accepts an e-mail address or a mobile number in the same field.
+          validator: (v) {
+            final t = v?.trim() ?? '';
+            return t.contains('@')
+                ? ValidationUtils.validateEmail(t)
+                : ValidationUtils.validatePhone(t);
+          },
         ),
         const SizedBox(height: 14),
 

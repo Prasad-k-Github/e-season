@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:e_season/models/passenger_profile.dart';
+import 'package:e_season/screens/my_pass_tab.dart';
 import 'package:e_season/services/profile_repository.dart';
 import 'package:e_season/services/session_store.dart';
 import 'package:e_season/utils/app_strings.dart';
@@ -31,6 +32,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   late final SessionStore _session = widget.session ?? SecureSessionStore();
 
   int _idx = 0;
+  int _passRefresh = 0; // bumped to reload My Pass after applying
   bool _loading = true;
   String? _error;
   PassengerProfile? _profile;
@@ -120,9 +122,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
       );
     }
     // The profile tab is always reachable so the passenger can log out.
-    if (_idx == 3) return _ProfileTab(profile: profile, onLogout: _logout);
+    if (_idx == 3) return _ProfileTab(profile: profile, onLogout: _logout, onReload: _load);
     if (!profile.isVerified) return _lockedMessage(profile);
     if (_idx == 0) return _HomeTab(profile: profile);
+    if (_idx == 1) {
+      return MyPassTab(
+        key: ValueKey('my-pass-$_passRefresh'),
+        onUnauthorized: () => _logout(message: AppStrings.sessionExpired),
+      );
+    }
     return const _Message(
       icon: Icons.hourglass_empty_rounded,
       color: _kMuted,
@@ -326,6 +334,19 @@ class _HomeTab extends StatelessWidget {
               ],
             ]),
           ),
+          if (profile.employmentRemoved) ...[
+            const SizedBox(height: 14),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                  color: _kRed.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(10)),
+              child: const Text(
+                  'Your institution removed you as an employee, so you cannot apply for a government season ticket. Open Profile > Employment details to rejoin.',
+                  style: TextStyle(color: _kRed)),
+            ),
+          ],
           const SizedBox(height: 24),
           Row(children: [
             Container(
@@ -353,7 +374,8 @@ class _HomeTab extends StatelessWidget {
 class _ProfileTab extends StatelessWidget {
   final PassengerProfile profile;
   final Future<void> Function({String? message}) onLogout;
-  const _ProfileTab({required this.profile, required this.onLogout});
+  final VoidCallback onReload;
+  const _ProfileTab({required this.profile, required this.onLogout, required this.onReload});
 
   @override
   Widget build(BuildContext context) {
@@ -376,6 +398,11 @@ class _ProfileTab extends StatelessWidget {
           row(Icons.phone_outlined, 'Mobile', profile.phone),
           row(Icons.mail_outline, 'Email', profile.email),
           row(Icons.tag, 'Reference', profile.referenceNumber),
+          if (profile.isGovernment) ...[
+            row(Icons.account_balance_outlined, 'Institution', profile.institution),
+            row(Icons.badge_outlined, 'Designation', profile.designation),
+            row(Icons.numbers_rounded, 'Employee no.', profile.employeeNo),
+          ],
           row(
               Icons.verified_outlined,
               'Status',
@@ -387,6 +414,17 @@ class _ProfileTab extends StatelessWidget {
         ]),
       ),
       const SizedBox(height: 20),
+      if (profile.isGovernment && profile.isVerified) ...[
+        OutlinedButton.icon(
+          onPressed: () async {
+            await Navigator.pushNamed(context, '/employment');
+            onReload();
+          },
+          icon: const Icon(Icons.work_outline_rounded),
+          label: const Text('Employment details'),
+        ),
+        const SizedBox(height: 10),
+      ],
       OutlinedButton.icon(
         onPressed: () => onLogout(),
         icon: const Icon(Icons.logout_rounded),

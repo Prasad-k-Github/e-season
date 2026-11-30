@@ -45,6 +45,9 @@ class RegistrationDraft {
   String? registrationToken;
   String? verifiedPhone;
 
+  /// The e-mail address the server confirmed with a code (e-mail-first registration).
+  String? verifiedEmail;
+
   RegistrationDraft({this.type = PassengerType.general});
 
   bool get isGovernment => type == PassengerType.government;
@@ -55,9 +58,16 @@ class RegistrationDraft {
       verifiedPhone != null &&
       verifiedPhone == ValidationUtils.normalizePhone(phone);
 
+  /// True when [registrationToken] was issued for the current e-mail address.
+  bool get isEmailVerified =>
+      registrationToken != null &&
+      verifiedEmail != null &&
+      verifiedEmail == email.trim().toLowerCase();
+
   void clearPhoneVerification() {
     registrationToken = null;
     verifiedPhone = null;
+    verifiedEmail = null;
   }
 
   /// Each passenger type has its own extra fields; switching clears the other's.

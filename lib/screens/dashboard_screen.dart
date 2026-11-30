@@ -113,7 +113,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           Expanded(child: _body(profile)),
         ]),
       ),
-      bottomNavigationBar: profile == null ? null : _bottomNav(),
+      bottomNavigationBar: profile == null ? null : _bottomNav(profile),
     );
   }
 
@@ -179,7 +179,47 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _bottomNav() => Container(
+  void _apply(PassengerProfile profile) {
+    if (!profile.isVerified) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('You can apply once your account is verified.')));
+      return;
+    }
+    Navigator.pushNamed(context, '/apply-season');
+  }
+
+  Widget _navItem(int index, IconData icon, IconData activeIcon, String label) {
+    final selected = _idx == index;
+    return Expanded(
+      child: InkWell(
+        onTap: () => setState(() => _idx = index),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(selected ? activeIcon : icon,
+                color: selected ? AppColors.deepViolet : _kMuted, size: 24),
+            const SizedBox(height: 3),
+            Text(label,
+                style: GoogleFonts.inter(
+                    fontSize: 11,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+                    color: selected ? AppColors.deepViolet : _kMuted)),
+            const SizedBox(height: 3),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              width: selected ? 18 : 0,
+              height: 3,
+              decoration: BoxDecoration(
+                  color: AppColors.gold, borderRadius: BorderRadius.circular(2)),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  /// Four tabs with a bigger gold Apply button in the middle.
+  Widget _bottomNav(PassengerProfile profile) => Container(
         decoration: BoxDecoration(
           color: Colors.white,
           boxShadow: [
@@ -191,38 +231,62 @@ class _DashboardScreenState extends State<DashboardScreen> {
           borderRadius: const BorderRadius.only(
               topLeft: Radius.circular(20), topRight: Radius.circular(20)),
         ),
-        child: ClipRRect(
-          borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(20), topRight: Radius.circular(20)),
-          child: BottomNavigationBar(
-            currentIndex: _idx,
-            onTap: (i) => setState(() => _idx = i),
-            backgroundColor: Colors.white,
-            selectedItemColor: AppColors.deepViolet,
-            unselectedItemColor: _kMuted,
-            selectedLabelStyle:
-                GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600),
-            unselectedLabelStyle: GoogleFonts.inter(fontSize: 11),
-            type: BottomNavigationBarType.fixed,
-            elevation: 0,
-            items: const [
-              BottomNavigationBarItem(
-                  icon: Icon(Icons.home_outlined),
-                  activeIcon: Icon(Icons.home_rounded),
-                  label: 'Home'),
-              BottomNavigationBarItem(
-                  icon: Icon(Icons.confirmation_num_outlined),
-                  activeIcon: Icon(Icons.confirmation_num_rounded),
-                  label: 'My Pass'),
-              BottomNavigationBarItem(
-                  icon: Icon(Icons.schedule_outlined),
-                  activeIcon: Icon(Icons.schedule_rounded),
-                  label: 'Schedule'),
-              BottomNavigationBarItem(
-                  icon: Icon(Icons.person_outline_rounded),
-                  activeIcon: Icon(Icons.person_rounded),
-                  label: 'Profile'),
-            ],
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 66,
+            child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+              _navItem(0, Icons.home_outlined, Icons.home_rounded, 'Home'),
+              _navItem(1, Icons.confirmation_num_outlined, Icons.confirmation_num_rounded,
+                  'My Pass'),
+              Expanded(
+                child: Transform.translate(
+                  offset: const Offset(0, -14),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Tooltip(
+                      message: 'Apply for a season ticket',
+                      child: Material(
+                        color: Colors.transparent,
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          key: const Key('nav-apply'),
+                          customBorder: const CircleBorder(),
+                          onTap: () => _apply(profile),
+                          child: Container(
+                            width: 62,
+                            height: 62,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: const LinearGradient(
+                                  colors: [AppColors.lightGold, AppColors.gold],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight),
+                              border: Border.all(color: Colors.white, width: 4),
+                              boxShadow: [
+                                BoxShadow(
+                                    color: AppColors.gold.withValues(alpha: 0.5),
+                                    blurRadius: 16,
+                                    offset: const Offset(0, 6)),
+                              ],
+                            ),
+                            child: const Icon(Icons.add_rounded,
+                                size: 32, color: AppColors.deepViolet),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text('Apply',
+                        style: GoogleFonts.inter(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.deepViolet)),
+                  ]),
+                ),
+              ),
+              _navItem(2, Icons.schedule_outlined, Icons.schedule_rounded, 'Schedule'),
+              _navItem(3, Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
+            ]),
           ),
         ),
       );

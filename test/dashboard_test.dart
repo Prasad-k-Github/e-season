@@ -15,7 +15,10 @@ Future<void> _pump(WidgetTester tester, ProfileRepository repo,
     {String? token = 't'}) async {
   GoogleFonts.config.allowRuntimeFetching = false;
   await tester.pumpWidget(MaterialApp(
-    routes: {'/login': (_) => const Scaffold(body: Text('LOGIN PAGE'))},
+    routes: {
+      '/login': (_) => const Scaffold(body: Text('LOGIN PAGE')),
+      '/apply-season': (_) => const Scaffold(body: Text('APPLY PAGE')),
+    },
     home: DashboardScreen(
       repo: repo,
       session: MemorySessionStore()..token = token,
@@ -59,6 +62,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(AppStrings.dashPendingTitle), findsNothing);
     expect(find.text('Show trains'), findsOneWidget);
+  });
+
+  testWidgets('the centre Apply button opens the application when verified', (tester) async {
+    await _pump(tester, const MockProfileRepository());
+    await tester.tap(find.byKey(const Key('nav-apply')));
+    await tester.pumpAndSettle();
+    expect(find.text('APPLY PAGE'), findsOneWidget);
+  });
+
+  testWidgets('the centre Apply button explains when the account is not verified', (tester) async {
+    await _pump(tester, const MockProfileRepository(status: 'pending_verification'));
+    await tester.tap(find.byKey(const Key('nav-apply')));
+    await tester.pump();
+    expect(find.textContaining('once your account is verified'), findsOneWidget);
+    expect(find.text('APPLY PAGE'), findsNothing);
   });
 
   testWidgets('government accounts show the institution message', (tester) async {

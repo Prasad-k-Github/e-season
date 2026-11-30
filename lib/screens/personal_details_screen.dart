@@ -25,7 +25,7 @@ class _PersonalDetailsScreenState extends State<PersonalDetailsScreen> {
   late final _name = TextEditingController(text: widget.profile.fullName);
   late final _phone = TextEditingController(text: widget.profile.phone ?? '');
   late final _address = TextEditingController(text: widget.profile.address ?? '');
-  late String? _email = widget.profile.email;
+  late final String? _email = widget.profile.email;
   bool _busy = false, _changed = false;
   String? _error;
 

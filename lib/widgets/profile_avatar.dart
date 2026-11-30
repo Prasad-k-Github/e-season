@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -43,6 +44,7 @@ class _ProfileAvatarState extends State<ProfileAvatar> {
   @override
   void dispose() {
     ProfileAvatar.photoVersion.removeListener(_load);
+    _retry?.cancel();
     super.dispose();
   }
 
@@ -56,19 +58,20 @@ class _ProfileAvatarState extends State<ProfileAvatar> {
     if (!widget.hasPhoto && _bytes != null) setState(() => _bytes = null);
   }
 
-  Future<void> _load() async {
+  Timer? _retry;
+
+  Future<void> _load({bool retry = true}) async {
     if (_loading || !widget.hasPhoto) return;
     _loading = true;
     try {
-      // one retry: the first request can fail while the connection is still waking up
-      for (var attempt = 0; attempt < 2; attempt++) {
-        final b = await (widget.api ?? TicketApi.fromEnv()).profilePhoto();
-        if (!mounted) return;
-        if (b != null) {
-          setState(() => _bytes = b);
-          return;
-        }
-        await Future<void>.delayed(const Duration(seconds: 2));
+      final b = await (widget.api ?? TicketApi.fromEnv()).profilePhoto();
+      if (!mounted) return;
+      if (b != null) {
+        setState(() => _bytes = b);
+      } else if (retry) {
+        // one retry: the first request can fail while the connection is still waking up
+        _retry?.cancel();
+        _retry = Timer(const Duration(seconds: 2), () => _load(retry: false));
       }
     } catch (_) {
       // keep the letter

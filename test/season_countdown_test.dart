@@ -75,4 +75,16 @@ void main() {
     expect(tapped, true);
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('can be drawn on a dark card', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: SeasonCountdown(
+                ticket: _t('2026-12-01', '2026-12-31'),
+                onDark: true,
+                clock: () => DateTime(2026, 12, 29, 20, 30, 15)))));
+    expect(find.text('Season ends in'), findsOneWidget);
+    expect(find.text('02'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
 }

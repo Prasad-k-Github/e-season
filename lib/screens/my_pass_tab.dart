@@ -175,8 +175,6 @@ class _MyPassTabState extends State<MyPassTab> {
         children: [
           if (active != null) ...[
             RepaintBoundary(key: _ticketKey, child: _ticketCard(active)),
-            const SizedBox(height: 12),
-            SeasonCountdown(ticket: active),
             _ticketActions(active),
           ] else
             _noTicket(),
@@ -365,6 +363,10 @@ class _MyPassTabState extends State<MyPassTab> {
               Text('Show this code to the inspector. Works without internet.',
                   textAlign: TextAlign.center,
                   style: GoogleFonts.inter(fontSize: 12, color: Colors.white60)),
+              const SizedBox(height: 16),
+              Divider(height: 1, color: Colors.white.withValues(alpha: 0.18)),
+              const SizedBox(height: 14),
+              SeasonCountdown(ticket: t, onDark: true),
             ]),
           ),
         ]),

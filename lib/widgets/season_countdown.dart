@@ -36,9 +36,13 @@ double seasonProgress(SeasonTicket t, DateTime now) {
 class SeasonCountdown extends StatefulWidget {
   final SeasonTicket ticket;
 
+  /// Draw on a dark card (inside the ticket) instead of as a white card of its own.
+  final bool onDark;
+
   /// Replaced in tests.
   final DateTime Function() clock;
-  const SeasonCountdown({super.key, required this.ticket, this.clock = DateTime.now});
+  const SeasonCountdown(
+      {super.key, required this.ticket, this.onDark = false, this.clock = DateTime.now});
 
   @override
   State<SeasonCountdown> createState() => _SeasonCountdownState();
@@ -64,6 +68,7 @@ class _SeasonCountdownState extends State<SeasonCountdown> {
   @override
   Widget build(BuildContext context) {
     final t = widget.ticket;
+    final dark = widget.onDark;
     final now = widget.clock();
     final start = seasonStart(t), end = seasonEnd(t);
     if (start == null || end == null) return const SizedBox.shrink();
@@ -74,8 +79,10 @@ class _SeasonCountdownState extends State<SeasonCountdown> {
     final p = countdownParts(target.difference(now));
     final daysLeft = end.difference(now).inDays;
     final accent = over || (!notStarted && daysLeft < 3)
-        ? AppColors.red
-        : (!notStarted && daysLeft < 7 ? AppColors.gold : AppColors.green);
+        ? (dark ? const Color(0xFFFF8A8A) : AppColors.red)
+        : (!notStarted && daysLeft < 7
+            ? (dark ? AppColors.lightGold : AppColors.gold)
+            : (dark ? AppColors.lightGold : AppColors.green));
     final heading = over
         ? 'This season has ended'
         : notStarted
@@ -86,14 +93,17 @@ class _SeasonCountdownState extends State<SeasonCountdown> {
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 10),
             decoration: BoxDecoration(
-                color: AppColors.bg, borderRadius: BorderRadius.circular(12)),
+                color: dark ? Colors.white.withValues(alpha: 0.10) : AppColors.bg,
+                borderRadius: BorderRadius.circular(12)),
             child: Column(children: [
               Text(value.toString().padLeft(2, '0'),
                   style: GoogleFonts.inter(
-                      fontSize: 24,
+                      fontSize: dark ? 22 : 24,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.deepViolet)),
-              Text(label, style: GoogleFonts.inter(fontSize: 10.5, color: AppColors.muted)),
+                      color: dark ? Colors.white : AppColors.deepViolet)),
+              Text(label,
+                  style: GoogleFonts.inter(
+                      fontSize: 10.5, color: dark ? Colors.white60 : AppColors.muted)),
             ]),
           ),
         );
@@ -103,18 +113,22 @@ class _SeasonCountdownState extends State<SeasonCountdown> {
       label: over ? heading : '$heading ${p.days} days ${p.hours} hours ${p.minutes} minutes',
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: softShadow),
+        padding: dark ? EdgeInsets.zero : const EdgeInsets.all(16),
+        decoration: dark
+            ? null
+            : BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: softShadow),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Icon(over ? Icons.event_busy_rounded : Icons.timer_outlined, color: accent, size: 20),
             const SizedBox(width: 8),
             Text(heading,
                 style: GoogleFonts.inter(
-                    fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.deepViolet)),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: dark ? Colors.white : AppColors.deepViolet)),
           ]),
           if (!over) ...[
             const SizedBox(height: 12),
@@ -135,13 +149,13 @@ class _SeasonCountdownState extends State<SeasonCountdown> {
               child: LinearProgressIndicator(
                 value: seasonProgress(t, now),
                 minHeight: 8,
-                backgroundColor: AppColors.bg,
+                backgroundColor: dark ? Colors.white.withValues(alpha: 0.15) : AppColors.bg,
                 valueColor: AlwaysStoppedAnimation(accent),
               ),
             ),
             const SizedBox(height: 6),
             Text('${t.validFrom.substring(0, 10)}  →  ${t.validTo.substring(0, 10)}',
-                style: GoogleFonts.inter(fontSize: 11, color: AppColors.muted)),
+                style: GoogleFonts.inter(fontSize: 11, color: dark ? Colors.white60 : AppColors.muted)),
           ],
         ]),
       ),

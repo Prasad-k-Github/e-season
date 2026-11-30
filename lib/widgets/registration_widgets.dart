@@ -348,6 +348,122 @@ class RegDropdown extends StatelessWidget {
       );
 }
 
+/// A field that opens a searchable list. Use it instead of [RegDropdown] when
+/// there are many choices (for example 140+ government institutions).
+class RegSearchPicker extends StatelessWidget {
+  final String label, hint, searchHint;
+  final IconData icon;
+  final String? value;
+  final List<String> items;
+  final ValueChanged<String?> onChanged;
+  final String? Function(String?) validator;
+  final String? forcedError;
+
+  const RegSearchPicker({
+    super.key,
+    required this.label,
+    required this.hint,
+    required this.icon,
+    required this.value,
+    required this.items,
+    required this.onChanged,
+    required this.validator,
+    this.searchHint = 'Search',
+    this.forcedError,
+  });
+
+  Future<String?> _open(BuildContext context) => showModalBottomSheet<String>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (_) => _PickerSheet(items: items, searchHint: searchHint, selected: value),
+      );
+
+  @override
+  Widget build(BuildContext context) => FormField<String>(
+        key: ValueKey('$label-${items.length}'),
+        initialValue: value,
+        validator: validator,
+        builder: (state) => InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: items.isEmpty
+              ? null
+              : () async {
+                  final picked = await _open(context);
+                  if (picked != null) {
+                    state.didChange(picked);
+                    onChanged(picked);
+                  }
+                },
+          child: InputDecorator(
+            decoration: regFieldDec(label, hint, icon).copyWith(
+              errorText: forcedError ?? state.errorText,
+              suffixIcon: const Icon(Icons.arrow_drop_down_rounded),
+            ),
+            isEmpty: state.value == null,
+            child: Text(state.value ?? '',
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.inter(fontSize: 14, color: RegColors.deepViolet)),
+          ),
+        ),
+      );
+}
+
+class _PickerSheet extends StatefulWidget {
+  final List<String> items;
+  final String searchHint;
+  final String? selected;
+  const _PickerSheet({required this.items, required this.searchHint, this.selected});
+
+  @override
+  State<_PickerSheet> createState() => _PickerSheetState();
+}
+
+class _PickerSheetState extends State<_PickerSheet> {
+  String _q = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final q = _q.trim().toLowerCase();
+    final shown = q.isEmpty
+        ? widget.items
+        : widget.items.where((i) => i.toLowerCase().contains(q)).toList();
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: SizedBox(
+        height: MediaQuery.of(context).size.height * 0.7,
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: TextField(
+              autofocus: true,
+              decoration: InputDecoration(
+                hintText: widget.searchHint,
+                prefixIcon: const Icon(Icons.search_rounded),
+              ),
+              onChanged: (v) => setState(() => _q = v),
+            ),
+          ),
+          Expanded(
+            child: shown.isEmpty
+                ? const Center(child: Text('Nothing matches. Try another word.'))
+                : ListView.builder(
+                    itemCount: shown.length,
+                    itemBuilder: (_, i) => ListTile(
+                      title: Text(shown[i]),
+                      trailing: shown[i] == widget.selected
+                          ? const Icon(Icons.check_rounded, color: RegColors.green)
+                          : null,
+                      onTap: () => Navigator.pop(context, shown[i]),
+                    ),
+                  ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
 /// Full-width violet button with a gold arrow, a loading state and a disabled
 /// state (pass null for [onPressed]).
 class RegPrimaryButton extends StatelessWidget {

@@ -76,7 +76,8 @@ class _RegisterGovernmentScreenState extends State<RegisterGovernmentScreen> {
               const Text(AppStrings.employmentSubtitle,
                   style: TextStyle(fontSize: 13, color: RegColors.muted)),
               const SizedBox(height: 16),
-              RegDropdown(
+              RegSearchPicker(
+                searchHint: 'Type to search, e.g. Education',
                 label: AppStrings.institutionLabel,
                 hint: AppStrings.institutionHint,
                 icon: Icons.account_balance_outlined,

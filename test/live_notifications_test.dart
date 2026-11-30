@@ -45,7 +45,7 @@ void main() {
     expect(got.map((n) => n.title), ['Ticket approved', 'Second']);
     expect(got.first.read, false);
     await sub.cancel();
-    await live.close();
+    unawaited(live.close());
   });
 
   test('notificationStream fails clearly when the server refuses', () async {
@@ -54,7 +54,7 @@ void main() {
         throwsA(isA<TicketApiException>().having((e) => e.unauthorized, 'unauthorized', true)));
     await expectLater(_api(live, status: 500).notificationStream().toList(),
         throwsA(isA<TicketApiException>()));
-    await live.close();
+    unawaited(live.close());
   });
 
   testWidgets('the dashboard shows a banner and a bell badge when a notification arrives', (tester) async {
@@ -80,7 +80,7 @@ void main() {
 
     // leave the screen so the reconnect timer is cancelled
     await tester.pumpWidget(const SizedBox());
-    await live.close();
+    unawaited(live.close());
   });
 
   test('device registration sends the push token and removes it on sign-out', () async {

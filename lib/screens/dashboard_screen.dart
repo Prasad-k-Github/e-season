@@ -3,10 +3,12 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'package:e_season/models/passenger_profile.dart';
 import 'package:e_season/screens/change_password_screen.dart';
+import 'package:e_season/screens/help_screen.dart';
 import 'package:e_season/screens/my_pass_tab.dart';
 import 'package:e_season/screens/notifications_screen.dart';
 import 'package:e_season/services/profile_repository.dart';
 import 'package:e_season/services/session_store.dart';
+import 'package:e_season/services/ticket_api.dart';
 import 'package:e_season/utils/app_strings.dart';
 
 const _kNavy   = Color(0xFF0A2558);
@@ -392,6 +394,37 @@ class _ProfileTab extends StatelessWidget {
   final VoidCallback onReload;
   const _ProfileTab({required this.profile, required this.onLogout, required this.onReload});
 
+  Future<void> _editAddress(BuildContext context) async {
+    final controller = TextEditingController(text: profile.address ?? '');
+    final messenger = ScaffoldMessenger.of(context);
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Change address'),
+        content: TextField(
+          controller: controller,
+          maxLines: 3,
+          maxLength: 500,
+          decoration: const InputDecoration(hintText: 'Street, town'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+              child: const Text('Save')),
+        ],
+      ),
+    );
+    if (saved == null || saved.length < 3) return;
+    try {
+      await TicketApi.fromEnv().updateAddress(saved);
+      messenger.showSnackBar(const SnackBar(content: Text('Address saved.')));
+      onReload();
+    } on TicketApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     Widget row(IconData icon, String label, String? value) => value == null
@@ -413,6 +446,7 @@ class _ProfileTab extends StatelessWidget {
           row(Icons.phone_outlined, 'Mobile', profile.phone),
           row(Icons.mail_outline, 'Email', profile.email),
           row(Icons.tag, 'Reference', profile.referenceNumber),
+          row(Icons.home_outlined, 'Address', profile.address ?? 'Not added'),
           if (profile.isGovernment) ...[
             row(Icons.account_balance_outlined, 'Institution', profile.institution),
             row(Icons.badge_outlined, 'Designation', profile.designation),
@@ -440,6 +474,19 @@ class _ProfileTab extends StatelessWidget {
         ),
         const SizedBox(height: 10),
       ],
+      OutlinedButton.icon(
+        onPressed: () => _editAddress(context),
+        icon: const Icon(Icons.edit_location_alt_outlined),
+        label: const Text('Change address'),
+      ),
+      const SizedBox(height: 10),
+      OutlinedButton.icon(
+        onPressed: () => Navigator.push(
+            context, MaterialPageRoute(builder: (_) => const HelpScreen())),
+        icon: const Icon(Icons.help_outline_rounded),
+        label: const Text('Help'),
+      ),
+      const SizedBox(height: 10),
       OutlinedButton.icon(
         onPressed: () async {
           final r = await Navigator.push<Object>(

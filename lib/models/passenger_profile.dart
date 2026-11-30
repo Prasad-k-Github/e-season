@@ -6,6 +6,7 @@ class PassengerProfile {
   final String? phone;
   final String? email;
   final String? referenceNumber;
+  final String? address;
 
   /// `pending_verification`, `pending_institution_approval`, `rejected`,
   /// `verified`, ...
@@ -27,6 +28,7 @@ class PassengerProfile {
     this.phone,
     this.email,
     this.referenceNumber,
+    this.address,
     this.rejectionReason,
     this.passengerType,
     this.institution,
@@ -56,6 +58,7 @@ class PassengerProfile {
       phone: text('phone'),
       email: text('email'),
       referenceNumber: text('referenceNumber'),
+      address: text('address'),
       rejectionReason: text('rejectionReason') ?? text('rejectReason'),
       passengerType: text('passengerType'),
       institution: text('institution'),

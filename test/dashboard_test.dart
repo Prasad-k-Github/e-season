@@ -62,4 +62,14 @@ void main() {
     expect(find.text('LOGIN PAGE'), findsOneWidget);
     expect(find.text('This account was switched off. Fake documents'), findsOneWidget);
   });
+
+  testWidgets('the profile tab links to help with the common questions', (tester) async {
+    await _pump(tester, const MockProfileRepository());
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Help'), 200);
+    await tester.tap(find.text('Help'));
+    await tester.pumpAndSettle();
+    expect(find.text('How do I get a season ticket?'), findsOneWidget);
+  });
 }

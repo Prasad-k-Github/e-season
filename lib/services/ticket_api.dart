@@ -372,9 +372,9 @@ class TicketApi {
     final uri = Uri.parse('$baseUrl/api$path');
     try {
       final http.Response r;
-      if (method == 'POST') {
-        r = await _client
-            .post(uri, headers: headers, body: jsonEncode(body ?? {}))
+      if (method == 'POST' || method == 'PATCH') {
+        final send = method == 'POST' ? _client.post : _client.patch;
+        r = await send(uri, headers: headers, body: jsonEncode(body ?? {}))
             .timeout(_timeout);
       } else {
         r = await _client.get(uri, headers: headers).timeout(_timeout);
@@ -461,6 +461,10 @@ class TicketApi {
         body: simulateFailure ? {'simulate': 'fail'} : <String, dynamic>{});
     final map = json is Map<String, dynamic> ? json : const <String, dynamic>{};
     return PayOutcome(map['paid'] == true, map['message'] as String?);
+  }
+
+  Future<void> updateAddress(String address) async {
+    await _call('PATCH', '/me', body: {'address': address.trim()});
   }
 
   Future<List<AppNotification>> notifications() async {

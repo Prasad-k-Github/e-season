@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:e_season/models/passenger_profile.dart';
 import 'package:e_season/screens/change_password_screen.dart';
 import 'package:e_season/screens/my_pass_tab.dart';
+import 'package:e_season/screens/notifications_screen.dart';
 import 'package:e_season/services/profile_repository.dart';
 import 'package:e_season/services/session_store.dart';
 import 'package:e_season/utils/app_strings.dart';
@@ -94,7 +95,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
       backgroundColor: _kBg,
       body: SafeArea(
         child: Column(children: [
-          _Header(profile: profile),
+          _Header(
+              profile: profile,
+              onBell: profile == null
+                  ? null
+                  : () => Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => const NotificationsScreen()))),
           Expanded(child: _body(profile)),
         ]),
       ),
@@ -222,7 +228,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
 class _Header extends StatelessWidget {
   final PassengerProfile? profile;
-  const _Header({required this.profile});
+  final VoidCallback? onBell;
+  const _Header({required this.profile, this.onBell});
 
   @override
   Widget build(BuildContext context) {
@@ -256,6 +263,12 @@ class _Header extends StatelessWidget {
           ]),
         ),
         if (p != null) _StatusChip(profile: p),
+        if (onBell != null)
+          IconButton(
+            tooltip: 'Notifications',
+            onPressed: onBell,
+            icon: const Icon(Icons.notifications_none_rounded, color: Colors.white),
+          ),
       ]),
     );
   }

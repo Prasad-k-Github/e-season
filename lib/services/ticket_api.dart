@@ -230,6 +230,23 @@ class PaymentRecord {
   }
 }
 
+class AppNotification {
+  final String id;
+  final String title;
+  final String body;
+  final bool read;
+  final String createdAt;
+  const AppNotification(this.id, this.title, this.body, this.read, this.createdAt);
+
+  factory AppNotification.fromJson(Map<String, dynamic> j) => AppNotification(
+        '${j['id']}',
+        '${j['title'] ?? ''}',
+        '${j['body'] ?? ''}',
+        j['read'] == true,
+        '${j['createdAt'] ?? ''}',
+      );
+}
+
 class InstitutionInfo {
   final String id;
   final String name;
@@ -444,6 +461,16 @@ class TicketApi {
         body: simulateFailure ? {'simulate': 'fail'} : <String, dynamic>{});
     final map = json is Map<String, dynamic> ? json : const <String, dynamic>{};
     return PayOutcome(map['paid'] == true, map['message'] as String?);
+  }
+
+  Future<List<AppNotification>> notifications() async {
+    final json = await _call('GET', '/notifications');
+    final items = json is Map<String, dynamic> ? json['items'] : null;
+    return [for (final n in _list(items)) AppNotification.fromJson(n)];
+  }
+
+  Future<void> markNotificationsRead() async {
+    await _call('POST', '/notifications/read');
   }
 
   Future<List<PaymentRecord>> payments() async {

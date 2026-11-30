@@ -74,4 +74,14 @@ void main() {
       expect(e.message, contains('switched off'));
     }
   });
+
+  test('notifications are read from the items list', () async {
+    final client = MockClient((_) async => http.Response(
+        jsonEncode({'unread': 1, 'items': [{'id': 'n1', 'title': 'Your identity is verified', 'body': 'Apply now', 'read': false, 'createdAt': '2026-11-02T00:00:00Z'}]}),
+        200, headers: {'content-type': 'application/json'}));
+    final api = TicketApi(baseUrl: 'http://x', session: MemorySessionStore()..token = 't', client: client);
+    final list = await api.notifications();
+    expect(list.single.title, 'Your identity is verified');
+    expect(list.single.read, false);
+  });
 }

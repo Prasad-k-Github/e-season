@@ -20,7 +20,6 @@ const _kGold   = Color(0xFFE8A020);
 const _kBg     = Color(0xFFF5F3F9);
 const _kCard   = Colors.white;
 const _kMuted  = Color(0xFF8A94A6);
-const _kGreen  = Color(0xFF1DA462);
 const _kRed    = Color(0xFFD64545);
 
 /// Home after login. Everything shown comes from the signed-in passenger's

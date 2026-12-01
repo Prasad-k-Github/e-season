@@ -3,7 +3,8 @@ import 'package:e_season/screens/forgot_password_screen.dart';
 import 'package:e_season/screens/register_screen.dart';
 import 'package:e_season/services/auth_repository.dart';
 import 'package:e_season/services/auth_repository_factory.dart';
-import 'package:e_season/services/firebase_service.dart';
+import 'package:e_season/services/google_auth.dart';
+import 'package:e_season/services/google_sign_in_flow.dart';
 import 'package:e_season/services/session_store.dart';
 import 'package:e_season/utils/app_strings.dart';
 import 'package:flutter/material.dart';
@@ -58,7 +59,9 @@ class LoginScreen extends StatefulWidget {
   final AuthRepository? auth;
   final SessionStore? session;
 
-  const LoginScreen({super.key, this.auth, this.session});
+  final GoogleTokenSource? googleSource;
+  final GoogleAuthApi? googleApi;
+  const LoginScreen({super.key, this.auth, this.session, this.googleSource, this.googleApi});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -69,8 +72,8 @@ class _LoginScreenState extends State<LoginScreen>
   final _formKey          = GlobalKey<FormState>();
   final _phoneCtrl        = TextEditingController();
   final _passwordCtrl     = TextEditingController();
-  // ignore: unused_field -- used again once the TEMP Google bypass is removed
-  late final _firebaseService = FirebaseService(); // lazy: Google path only
+  late final GoogleTokenSource _googleSource = widget.googleSource ?? PluginGoogleTokenSource();
+  late final GoogleAuthApi _googleApi = widget.googleApi ?? GoogleAuthApi.fromEnv();
   late final AuthRepository _auth = widget.auth ?? createAuthRepository();
   late final SessionStore _session = widget.session ?? SecureSessionStore();
   bool _showPass    = false;
@@ -126,10 +129,29 @@ class _LoginScreenState extends State<LoginScreen>
     Navigator.pushReplacementNamed(context, '/dashboard');
   }
 
-  // TEMP: bypassed for UI testing
-  Future<void> _googleSignIn() async {
-    Navigator.pushReplacementNamed(context, '/dashboard');
-  }
+  Future<void> _googleSignIn() => continueWithGoogle(
+        context,
+        source: _googleSource,
+        api: _googleApi,
+        session: _session,
+        onNewAccount: (g) async {
+          final go = await showDialog<bool>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('No account yet'),
+              content: Text('There is no E-Season account for ${g.email}. '
+                  'Create one with this Google account? Your e-mail is already verified.'),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Not now')),
+                FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Create account')),
+              ],
+            ),
+          );
+          if (go == true && mounted) {
+            Navigator.push(context, MaterialPageRoute(builder: (_) => RegisterScreen(google: g)));
+          }
+        },
+      );
 
   void _toast(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(

@@ -269,6 +269,7 @@ class RegField extends StatelessWidget {
   final bool obscure;
   final VoidCallback? onToggleObscure;
   final ValueChanged<String>? onChanged;
+  final bool readOnly;
 
   const RegField({
     super.key,
@@ -281,11 +282,13 @@ class RegField extends StatelessWidget {
     this.obscure = false,
     this.onToggleObscure,
     this.onChanged,
+    this.readOnly = false,
   });
 
   @override
   Widget build(BuildContext context) => TextFormField(
         controller: controller,
+        readOnly: readOnly,
         keyboardType: type,
         obscureText: obscure,
         onChanged: onChanged,

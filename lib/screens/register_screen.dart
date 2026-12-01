@@ -1,12 +1,12 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:e_season/models/registration_data.dart';
 import 'package:e_season/models/registration_draft.dart';
-import 'package:e_season/screens/password_screen.dart';
 import 'package:e_season/screens/registration_flow.dart';
 import 'package:e_season/services/draft_store.dart';
-import 'package:e_season/services/firebase_service.dart';
+import 'package:e_season/services/google_auth.dart';
+import 'package:e_season/services/google_sign_in_flow.dart';
+import 'package:e_season/services/session_store.dart';
 import 'package:e_season/services/registration_repository.dart';
 import 'package:e_season/services/secure_draft_store.dart';
 import 'package:e_season/services/registration_repository_factory.dart';
@@ -26,11 +26,22 @@ class RegisterScreen extends StatefulWidget {
   /// the device's encrypted storage.
   final DraftStore? store;
 
+  /// Set when the person came from "Continue with Google": the form starts with the Google
+  /// name and e-mail, and the e-mail needs no code because Google already proved it.
+  final GoogleOutcome? google;
+  final GoogleTokenSource? googleSource;
+  final GoogleAuthApi? googleApi;
+  final SessionStore? session;
+
   const RegisterScreen({
     super.key,
     this.initialType = PassengerType.general,
     this.repository,
     this.store,
+    this.google,
+    this.googleSource,
+    this.googleApi,
+    this.session,
   });
 
   @override
@@ -53,7 +64,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _emailCtrl       = TextEditingController();
   final _phoneCtrl       = TextEditingController();
   final _employerCtrl    = TextEditingController();
-  late final _firebaseService = FirebaseService(); // lazy: only the (bypassed) Google path uses it
 
   late final RegistrationFlow _flow = RegistrationFlow(
     draft: RegistrationDraft(type: widget.initialType),
@@ -74,7 +84,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _employerCtrl.text = _draft.employerName;
     final date = _draft.dateOfBirth;
     if (date != null) _dobCtrl.text = _formatDate(date);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _offerResume());
+    final g = widget.google;
+    if (g != null) {
+      _applyGoogle(g);
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _offerResume());
+    }
   }
 
   /// If an earlier registration was left unfinished on this device, offer to
@@ -171,26 +186,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _flow.pushNext(context, RegStep.details);
   }
 
-  void _googleRegister() async {
-    Navigator.pushReplacementNamed(context, '/dashboard');
-    return;
-    // ignore: dead_code
-    try {
-      User? user = await _firebaseService.signInWithGoogle();
-      if (!mounted) return;
-      if (user != null) {
-        Navigator.push(context, MaterialPageRoute(
-          builder: (_) => PasswordScreen(userData: {
-            'fullName': user.displayName ?? '',
-            'address':  '',
-            'nic':      '',
-            'email':    user.email ?? '',
-            'phone':    user.phoneNumber ?? '',
-          }),
-        ));
-      }
-    } catch (e) { showRegToast(context, 'Error: $e'); }
+  bool _googleLocked = false;
+
+  /// Starts the form from a Google account: name filled in, e-mail verified and locked.
+  void _applyGoogle(GoogleOutcome g) {
+    _googleLocked = true;
+    if (_nameCtrl.text.trim().isEmpty && (g.name ?? '').isNotEmpty) _nameCtrl.text = g.name!;
+    _emailCtrl.text = g.email ?? '';
+    _draft
+      ..email = g.email ?? ''
+      ..registrationToken = g.registrationToken
+      ..verifiedEmail = g.email;
   }
+
+  Future<void> _googleRegister() => continueWithGoogle(
+        context,
+        source: widget.googleSource ?? PluginGoogleTokenSource(),
+        api: widget.googleApi ?? GoogleAuthApi.fromEnv(),
+        session: widget.session ?? SecureSessionStore(),
+        onNewAccount: (g) => setState(() => _applyGoogle(g)),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -264,7 +279,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              RegField(controller: _emailCtrl, label: AppStrings.emailLabel, hint: AppStrings.emailHint, icon: Icons.email_outlined, type: TextInputType.emailAddress, validator: (v) => ValidationUtils.validateEmail(v?.trim())),
+              RegField(controller: _emailCtrl, label: AppStrings.emailLabel, hint: AppStrings.emailHint, icon: Icons.email_outlined, type: TextInputType.emailAddress, readOnly: _googleLocked, validator: (v) => ValidationUtils.validateEmail(v?.trim())),
               const SizedBox(height: 12),
               RegDropdown(
                 label: AppStrings.languageLabel,

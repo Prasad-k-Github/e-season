@@ -12,6 +12,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import 'package:e_season/screens/apply_ticket_screen.dart';
 import 'package:e_season/screens/payments_screen.dart';
+import 'package:e_season/screens/scan_history_screen.dart';
 import 'package:e_season/services/ticket_api.dart';
 
 const _navy = Color(0xFF1A0533);
@@ -235,6 +236,12 @@ class _MyPassTabState extends State<MyPassTab> {
           onPressed: () => _shareTicket(t),
           icon: const Icon(Icons.ios_share_rounded),
           label: const Text('Save or share ticket'),
+        ),
+        TextButton.icon(
+          onPressed: () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => ScanHistoryScreen(ticket: t, api: _api))),
+          icon: const Icon(Icons.history_rounded),
+          label: const Text('Scan history'),
         ),
       ]),
     );

@@ -62,6 +62,15 @@ class NewsItem {
   const NewsItem(this.title, this.link, {this.source, this.image, this.publishedAt});
 }
 
+/// One time an inspector checked the passenger's ticket.
+class ScanRecord {
+  final String id;
+  final String result; // valid | expired | revoked | invalid
+  final String scannedAt;
+  final String? station;
+  const ScanRecord(this.id, this.result, this.scannedAt, {this.station});
+}
+
 class Announcement {
   final String id, title, body;
   final bool pinned;
@@ -704,6 +713,17 @@ class TicketApi {
   Future<List<SeasonTicket>> tickets() async {
     final json = await _call('GET', '/tickets');
     return [for (final t in _list(json)) SeasonTicket.fromJson(t)];
+  }
+
+  /// When and where this ticket was checked by an inspector, newest first.
+  Future<List<ScanRecord>> ticketScans(String ticketId) async {
+    final json = await _call('GET', '/tickets/$ticketId/scans');
+    final items = json is Map<String, dynamic> ? json['items'] : null;
+    return [
+      for (final s in _list(items))
+        ScanRecord('${s['id']}', '${s['result']}', '${s['scannedAt'] ?? ''}',
+            station: s['station'] is String ? s['station'] as String : null),
+    ];
   }
 
   // ---------- employment details (government passengers) ----------
